@@ -1,0 +1,6 @@
+.DS_Store
+Thumbs.db
+uploads/tickets/*
+uploads/messages/*
+!uploads/tickets/.gitkeep
+!uploads/messages/.gitkeep
