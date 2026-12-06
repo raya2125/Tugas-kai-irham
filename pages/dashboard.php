@@ -5,6 +5,16 @@ $user = require_login();
 $pdo = db();
 $role = $user['role'];
 
+// Ringkasan Monitoring Perangkat SI (untuk widget ringkas di Dashboard)
+$devSummary = $pdo->query("
+    SELECT
+        COUNT(*) AS total,
+        SUM(condition_status = 'normal') AS normal,
+        SUM(condition_status IN ('perlu_pemeliharaan', 'dalam_perbaikan')) AS perhatian,
+        SUM(condition_status = 'rusak') AS rusak
+    FROM devices
+")->fetch() ?: ['total' => 0, 'normal' => 0, 'perhatian' => 0, 'rusak' => 0];
+
 render_layout_start('Dashboard', 'dashboard');
 
 if ($role === 'pegawai'):
@@ -542,6 +552,24 @@ if ($role === 'pegawai'):
         true
     );
 ?>
+    <!-- Ringkasan Monitoring Perangkat SI (Divre III Palembang) -->
+    <section class="info-callout-card">
+      <div class="info-callout-left">
+        <span class="info-circle-icon"><?= ui_icon('monitor', 'icon-md') ?></span>
+        <div>
+          <h2 class="card-title">Status Monitoring Perangkat Sistem Informasi (<?= (int)$devSummary['total'] ?> Unit)</h2>
+          <p class="card-sub" style="margin-top:4px;">
+            <strong style="color:#16A34A;"><?= (int)$devSummary['normal'] ?> Normal</strong> &bull;
+            <strong style="color:#EA580C;"><?= (int)$devSummary['perhatian'] ?> Perlu Pemeliharaan / Perbaikan</strong> &bull;
+            <strong style="color:#DC2626;"><?= (int)$devSummary['rusak'] ?> Rusak</strong>
+          </p>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <a href="<?= e(url('pages/perangkat.php')) ?>" class="btn-outline" style="white-space:nowrap;">Monitoring Perangkat</a>
+        <a href="<?= e(url('pages/jadwal_pemeliharaan.php')) ?>" class="btn-navy" style="white-space:nowrap;">Jadwal Pemeliharaan</a>
+      </div>
+    </section>
     <div class="kpi-grid-4">
       <div class="kpi-card">
         <div>
