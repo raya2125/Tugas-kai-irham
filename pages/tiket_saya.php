@@ -44,8 +44,8 @@ $tickets = $stmt->fetchAll();
 
 render_layout_start('Tiket Saya', 'tickets', $q);
 render_hero_banner(
-    'Tiket Saya',
-    'Pantau laporan kendala TI Anda, lihat status penanganan, dan ikuti proses penyelesaiannya melalui SIGAP.'
+    'Tiket Pemeliharaan Saya',
+    'Pantau pengajuan pemeliharaan perangkat sistem informasi Anda di lingkungan PT KAI Divre III Palembang.'
 );
 ?>
 

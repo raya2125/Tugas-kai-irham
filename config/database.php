@@ -85,7 +85,11 @@ function ensure_schema_initialized(PDO $pdo): void
 
     $check = $pdo->query("SHOW TABLES LIKE 'users'")->fetchColumn();
     if ($check) {
-        return;
+        // Migrasi otomatis satu kali jika database masih berisi seed versi lama (belum Divre III Palembang)
+        $hasV2 = $pdo->query("SELECT id FROM categories WHERE slug = 'server-storage' LIMIT 1")->fetchColumn();
+        if ($hasV2) {
+            return;
+        }
     }
 
     $sqlPath = dirname(__DIR__) . DIRECTORY_SEPARATOR . 'database' . DIRECTORY_SEPARATOR . 'kai_sigap.sql';

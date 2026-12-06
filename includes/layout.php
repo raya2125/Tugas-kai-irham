@@ -108,9 +108,9 @@ function render_layout_start(string $pageTitle, string $activeNav = 'dashboard',
         <a href="{$dashboardUrl}" class="sidebar-brand">
           <div class="brand-top-row">
             <span class="kai-white-pill">{$kaiSvg}</span>
-            <span class="brand-sigap-text">SIGAP</span>
+            <span class="brand-sigap-text">SIM-TI</span>
           </div>
-          <div class="brand-subtitle">Sistem Informasi Gangguan<br>dan Penanganan TI</div>
+          <div class="brand-subtitle">Monitoring Pemeliharaan Perangkat<br>Sistem Informasi &bull; Divre III Palembang</div>
         </a>
 
         <div class="sidebar-divider"></div>
@@ -224,7 +224,7 @@ HTML;
               <div class="dropdown-divider"></div>
               <a href="{$logoutUrl}" class="dropdown-item danger">
                 {$logoutIcon}
-                <span>Keluar dari SIGAP</span>
+                <span>Keluar dari Sistem</span>
               </a>
             </div>
           </div>

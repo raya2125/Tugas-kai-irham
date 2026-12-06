@@ -102,7 +102,7 @@ if ($format === 'excel') {
     echo "\xEF\xBB\xBF";
     ?>
     <table border="1" cellpadding="6" cellspacing="0">
-      <tr><th colspan="2" style="background:#0D2456;color:#FFFFFF;font-size:14pt;">LAPORAN PENANGANAN TIKET KAI SIGAP</th></tr>
+      <tr><th colspan="2" style="background:#0D2456;color:#FFFFFF;font-size:14pt;">LAPORAN PEMELIHARAAN PERANGKAT SI - PT KAI DIVRE III PALEMBANG</th></tr>
       <tr><td><strong>Nomor Tiket</strong></td><td><?= e($ticket['ticket_number']) ?></td></tr>
       <tr><td><strong>Judul Laporan</strong></td><td><?= e($ticket['title']) ?></td></tr>
       <tr><td><strong>Kategori</strong></td><td><?= e($ticket['category_name']) ?></td></tr>
@@ -136,7 +136,7 @@ $kaiSvg = kai_logo_svg(28);
 <html lang="id">
 <head>
   <meta charset="UTF-8">
-  <title>Laporan Tiket #<?= e($ticket['ticket_number']) ?> - KAI SIGAP</title>
+  <title>Berita Acara Pemeliharaan #<?= e($ticket['ticket_number']) ?> - PT KAI Divre III Palembang</title>
   <style>
     body{font-family:'Segoe UI',Arial,sans-serif;color:#0F172A;margin:0;padding:32px;background:#F8FAFC;}
     .sheet{max-width:820px;margin:0 auto;background:#FFFFFF;border:1px solid #E2E8F0;border-radius:12px;padding:36px 40px;box-shadow:0 8px 24px rgba(15,23,42,.06);}
@@ -172,17 +172,17 @@ $kaiSvg = kai_logo_svg(28);
       <div class="brand">
         <?= $kaiSvg ?>
         <div>
-          <div class="brand-title">SIGAP &mdash; PT Kereta Api Indonesia</div>
-          <div class="brand-sub">Sistem Informasi Gangguan dan Penanganan TI</div>
+          <div class="brand-title">PT Kereta Api Indonesia (Persero) Divre III Palembang</div>
+          <div class="brand-sub">Web Monitoring Pemeliharaan Perangkat Sistem Informasi</div>
         </div>
       </div>
       <div class="doc-meta">
-        <div><strong>Dokumen Laporan Tiket</strong></div>
+        <div><strong>Berita Acara Pemeliharaan Perangkat SI</strong></div>
         <div>Dicetak: <?= e(format_indo_date(date('Y-m-d H:i:s'), 'short_time')) ?> WIB</div>
       </div>
     </div>
 
-    <h1>Berita Acara Penanganan Tiket #<?= e($ticket['ticket_number']) ?></h1>
+    <h1>Berita Acara Pemeliharaan Perangkat #<?= e($ticket['ticket_number']) ?></h1>
 
     <table class="info">
       <tr><th>Nomor Tiket</th><td><strong><?= e($ticket['ticket_number']) ?></strong></td></tr>

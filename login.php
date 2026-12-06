@@ -38,7 +38,7 @@ $kaiSvg = kai_logo_svg(32);
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Masuk - KAI SIGAP</title>
+  <title>Masuk - Monitoring Pemeliharaan Perangkat SI PT KAI Divre III Palembang</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -48,13 +48,13 @@ $kaiSvg = kai_logo_svg(32);
   <div class="login-bg-overlay"></div>
 
   <div class="login-container">
-    <!-- Left Brand Column (Sesuai Page 15 PDF) -->
+    <!-- Left Brand Column -->
     <div class="login-brand-panel">
       <div class="login-logo-row">
         <span class="login-kai-badge"><?= $kaiSvg ?></span>
-        <span class="login-sigap-title">SIGAP</span>
+        <span class="login-sigap-title">SIM-TI</span>
       </div>
-      <p class="login-subtitle-orange">Sistem Informasi Gangguan dan Penanganan TI</p>
+      <p class="login-subtitle-orange">Monitoring Pemeliharaan Perangkat Sistem Informasi</p>
       <div class="login-ornament" aria-hidden="true">
         <svg width="46" height="22" viewBox="0 0 46 22" fill="none" xmlns="http://www.w3.org/2000/svg">
           <rect x="6" y="4" width="14" height="14" rx="2" transform="rotate(45 13 11)" stroke="#F59E0B" stroke-width="2.2"/>
@@ -62,14 +62,14 @@ $kaiSvg = kai_logo_svg(32);
         </svg>
       </div>
       <p class="login-desc">
-        Platform terintegrasi untuk mengelola layanan TI, pelaporan gangguan, dan proses penanganannya secara terstruktur.
+        Platform berbasis web pada <strong>PT Kereta Api Indonesia (Persero) Divre III Palembang</strong> untuk memantau kondisi, penjadwalan, pelaporan, dan pemeliharaan perangkat sistem informasi secara terstruktur.
       </p>
     </div>
 
-    <!-- Right Glassmorphism Card (Sesuai Page 15 PDF) -->
+    <!-- Right Glassmorphism Card -->
     <div class="login-glass-card">
       <h1 class="login-card-title">Selamat Datang</h1>
-      <p class="login-card-sub">Silakan masuk untuk melanjutkan ke sistem layanan teknologi informasi.</p>
+      <p class="login-card-sub">Silakan masuk untuk mengakses Web Monitoring Pemeliharaan Perangkat Sistem Informasi PT KAI Divre III Palembang.</p>
 
       <?php if ($error !== ''): ?>
         <div class="login-error-box"><?= e($error) ?></div>
@@ -124,8 +124,8 @@ $kaiSvg = kai_logo_svg(32);
       </div>
 
       <div class="login-card-footer">
-        Sistem internal layanan teknologi informasi<br>
-        &copy; 2026 SIGAP
+        Monitoring Pemeliharaan Perangkat Sistem Informasi<br>
+        &copy; 2026 PT KAI Divre III Palembang
       </div>
     </div>
   </div>
@@ -141,8 +141,8 @@ $kaiSvg = kai_logo_svg(32);
         Untuk keamanan sistem internal PT KAI, reset kata sandi dilakukan melalui Admin TI atau Service Desk SIGAP dengan menyebutkan NIP dan email dinas Anda.
       </p>
       <div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:10px;padding:12px 14px;font-size:13px;color:#0F172A;">
-        <strong>Service Desk IT SIGAP</strong><br>
-        Ext. 4110 &bull; it-support@kai.id<br>
+        <strong>Unit Sistem Informasi &mdash; PT KAI Divre III Palembang</strong><br>
+        Ext. 4110 &bull; it-divre3@kai.id<br>
         Jam Layanan: Senin - Jumat, 08.00 - 17.00 WIB
       </div>
       <div style="margin-top:16px;text-align:right;">

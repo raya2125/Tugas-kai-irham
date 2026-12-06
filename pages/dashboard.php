@@ -47,18 +47,18 @@ if ($role === 'pegawai'):
 
     render_hero_banner(
         'Halo, ' . $user['name'] . '!',
-        'Laporkan kendala TI dan pantau penanganannya melalui SIGAP.',
+        'Pantau dan ajukan pemeliharaan perangkat sistem informasi di lingkungan PT KAI Divre III Palembang.',
         true
     );
 ?>
-    <!-- Laporkan Gangguan atau Permintaan -->
+    <!-- Laporkan Pemeliharaan atau Kendala Perangkat -->
     <section class="card">
       <div class="card-head">
         <div class="card-head-left">
           <span class="head-icon-box blue-soft"><?= ui_icon('shield-check', 'icon-md') ?></span>
           <div>
-            <h2 class="card-title">Laporkan Gangguan atau Permintaan</h2>
-            <p class="card-sub">Pilih kategori yang sesuai untuk membuat tiket baru</p>
+            <h2 class="card-title">Ajukan Pemeliharaan atau Perbaikan Perangkat</h2>
+            <p class="card-sub">Pilih kategori perangkat sistem informasi untuk membuat tiket pemeliharaan baru</p>
           </div>
         </div>
       </div>
@@ -196,20 +196,20 @@ if ($role === 'pegawai'):
           </div>
 
           <div class="quick-help-list">
-            <a href="<?= e(url('pages/panduan.php?kategori=perangkat-keras')) ?>" class="quick-help-item">
-              <span class="quick-help-left"><span class="qh-icon"><?= ui_icon('monitor', 'icon-sm') ?></span> Perbaikan Perangkat</span>
+            <a href="<?= e(url('pages/panduan.php?kategori=perangkat-komputer')) ?>" class="quick-help-item">
+              <span class="quick-help-left"><span class="qh-icon"><?= ui_icon('monitor', 'icon-sm') ?></span> Pemeliharaan PC &amp; Monitor</span>
               <span class="cat-chevron"><?= ui_icon('chevron-right', 'icon-xs') ?></span>
             </a>
-            <a href="<?= e(url('pages/panduan.php?kategori=jaringan')) ?>" class="quick-help-item">
-              <span class="quick-help-left"><span class="qh-icon"><?= ui_icon('network', 'icon-sm') ?></span> Gangguan Jaringan</span>
+            <a href="<?= e(url('pages/panduan.php?kategori=jaringan-lan')) ?>" class="quick-help-item">
+              <span class="quick-help-left"><span class="qh-icon"><?= ui_icon('network', 'icon-sm') ?></span> Inspeksi Jaringan &amp; Switch</span>
               <span class="cat-chevron"><?= ui_icon('chevron-right', 'icon-xs') ?></span>
             </a>
-            <a href="<?= e(url('pages/panduan.php?kategori=perangkat-lunak')) ?>" class="quick-help-item">
-              <span class="quick-help-left"><span class="qh-icon"><?= ui_icon('app', 'icon-sm') ?></span> Masalah Aplikasi</span>
+            <a href="<?= e(url('pages/panduan.php?kategori=printer-scanner')) ?>" class="quick-help-item">
+              <span class="quick-help-left"><span class="qh-icon"><?= ui_icon('printer', 'icon-sm') ?></span> Printer &amp; Boarding Gate</span>
               <span class="cat-chevron"><?= ui_icon('chevron-right', 'icon-xs') ?></span>
             </a>
-            <a href="<?= e(url('pages/panduan.php?kategori=email')) ?>" class="quick-help-item">
-              <span class="quick-help-left"><span class="qh-icon"><?= ui_icon('mail', 'icon-sm') ?></span> Email &amp; Akun</span>
+            <a href="<?= e(url('pages/panduan.php?kategori=ups-kelistrikan')) ?>" class="quick-help-item">
+              <span class="quick-help-left"><span class="qh-icon"><?= ui_icon('clock', 'icon-sm') ?></span> UPS &amp; Daya Perangkat TI</span>
               <span class="cat-chevron"><?= ui_icon('chevron-right', 'icon-xs') ?></span>
             </a>
           </div>
@@ -220,33 +220,34 @@ if ($role === 'pegawai'):
             <div class="card-head-left">
               <span class="head-icon-box gray-soft"><?= ui_icon('headset', 'icon-md') ?></span>
               <div>
-                <h2 class="card-title">Masih mengalami kendala?</h2>
-                <p class="card-sub">Tim IT SIGAP siap membantu Anda.</p>
+                <h2 class="card-title">Butuh Dukungan Teknis?</h2>
+                <p class="card-sub">Unit Sistem Informasi PT KAI Divre III Palembang siap membantu.</p>
               </div>
             </div>
           </div>
           <button type="button" class="btn-navy btn-block" onclick="openModal('contactItModal')">
             <?= ui_icon('chat', 'icon-sm') ?>
-            <span>Hubungi IT SIGAP</span>
+            <span>Hubungi Tim TI Divre III</span>
           </button>
           <p class="service-hours-note">Jam Layanan: Senin - Jumat, 08.00 - 17.00 WIB</p>
         </section>
       </div>
     </div>
 
-    <!-- Modal Hubungi IT SIGAP -->
+    <!-- Modal Hubungi Tim TI Divre III -->
     <div class="modal-backdrop" id="contactItModal">
       <div class="modal-card">
         <div class="modal-head">
-          <h3 style="margin:0;font-size:17px;">Hubungi Tim IT SIGAP</h3>
+          <h3 style="margin:0;font-size:17px;">Hubungi Unit Sistem Informasi Divre III</h3>
           <button type="button" class="modal-close" onclick="closeModal('contactItModal')">&times;</button>
         </div>
         <p style="font-size:13.5px;color:#475569;line-height:1.6;margin:0 0 14px;">
-          Untuk penanganan kendala yang lebih terstruktur dan tercatat dalam SLA, disarankan membuat tiket laporan atau menghubungi saluran resmi Tim IT berikut:
+          Untuk pencatatan riwayat pemeliharaan perangkat sistem informasi yang terukur, disarankan membuat tiket pemeliharaan atau menghubungi saluran resmi berikut:
         </p>
         <div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:12px;padding:14px 16px;font-size:13.5px;line-height:1.8;">
-          <div><strong>Service Desk TI:</strong> Ext. 4110 / (0711) 512000</div>
-          <div><strong>Email Resmi:</strong> sigap-it@kai.id</div>
+          <div><strong>Unit Sistem Informasi:</strong> PT KAI (Persero) Divre III Palembang</div>
+          <div><strong>Telepon / Ext.:</strong> Ext. 4110 / (0711) 512000</div>
+          <div><strong>Email Resmi:</strong> it-divre3@kai.id</div>
           <div><strong>Jam Operasional:</strong> Senin - Jumat, 08.00 - 17.00 WIB</div>
         </div>
         <div class="form-actions-end">
@@ -294,7 +295,7 @@ if ($role === 'pegawai'):
 
     render_hero_banner(
         'Halo, ' . $user['name'] . '!',
-        'Pantau, tangani, dan selesaikan tiket layanan IT melalui SIGAP.',
+        'Pantau, tangani, dan selesaikan pemeliharaan perangkat sistem informasi PT KAI Divre III Palembang.',
         true
     );
 ?>
@@ -527,7 +528,7 @@ if ($role === 'pegawai'):
 
     render_hero_banner(
         'Halo, ' . $user['name'] . '!',
-        'Kelola, pantau, dan kendalikan layanan IT melalui SIGAP.',
+        'Kelola, pantau, dan kendalikan monitoring pemeliharaan perangkat sistem informasi PT KAI Divre III Palembang.',
         true
     );
 ?>

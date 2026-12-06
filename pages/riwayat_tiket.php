@@ -31,8 +31,8 @@ $rows = $stmt->fetchAll();
 
 render_layout_start('Riwayat Tiket', 'riwayat', $q);
 render_hero_banner(
-    'Riwayat Tiket',
-    'Melihat tiket yang telah selesai serta mengunduh data riwayat penanganan tiket.'
+    'Riwayat Pemeliharaan Perangkat',
+    'Melihat riwayat pemeliharaan perangkat sistem informasi yang telah selesai serta mengunduh laporan PDF & Excel.'
 );
 ?>
 

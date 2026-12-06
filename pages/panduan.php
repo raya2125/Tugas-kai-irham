@@ -46,20 +46,21 @@ $categories = $pdo->query('SELECT slug, name FROM categories ORDER BY sort_order
 function guide_icon_for_slug(string $slug): string
 {
     switch ($slug) {
-        case 'perangkat-keras': return 'monitor';
-        case 'perangkat-lunak': return 'app';
-        case 'jaringan': return 'network';
-        case 'printer': return 'printer';
-        case 'email': return 'mail';
-        case 'akun-pengguna': return 'user';
+        case 'server-storage': return 'shield-check';
+        case 'perangkat-komputer': return 'monitor';
+        case 'jaringan-lan': return 'network';
+        case 'printer-scanner': return 'printer';
+        case 'cctv-display': return 'app';
+        case 'ups-kelistrikan': return 'clock';
+        case 'perangkat-lunak': return 'plus-circle';
         default: return 'guide';
     }
 }
 
-render_layout_start('Panduan & Solusi', 'panduan');
+render_layout_start('Panduan & SOP Pemeliharaan', 'panduan');
 render_hero_banner(
-    'Panduan & Solusi',
-    'Temukan langkah penanganan untuk kendala TI yang umum sebelum membuat tiket kepada Tim IT SIGAP.'
+    'Panduan & Solusi Pemeliharaan',
+    'Langkah pemeriksaan awal dan SOP pemeliharaan perangkat sistem informasi PT KAI Divre III Palembang.'
 );
 ?>
 

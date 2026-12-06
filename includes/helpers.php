@@ -187,18 +187,18 @@ function priority_badge_class(string $priority): string
 function generate_ticket_number(PDO $pdo): string
 {
     $year = date('Y');
-    $stmt = $pdo->query("SELECT ticket_number FROM tickets WHERE ticket_number LIKE 'SIGAP-" . $year . "-%' ORDER BY id DESC LIMIT 1");
+    $stmt = $pdo->query("SELECT ticket_number FROM tickets WHERE ticket_number LIKE 'MNT-" . $year . "-%' ORDER BY id DESC LIMIT 1");
     $last = $stmt->fetchColumn();
-    $nextNum = 18;
-    if ($last && preg_match('/SIGAP-\d{4}-(\d+)/', (string)$last, $m)) {
+    $nextNum = 20;
+    if ($last && preg_match('/MNT-\d{4}-(\d+)/', (string)$last, $m)) {
         $nextNum = ((int)$m[1]) + 1;
     } else {
         $countStmt = $pdo->query("SELECT COALESCE(MAX(id), 0) + 1 FROM tickets");
-        $nextNum = max(18, (int)$countStmt->fetchColumn() + 10);
+        $nextNum = max(20, (int)$countStmt->fetchColumn() + 10);
     }
 
     do {
-        $candidate = sprintf('SIGAP-%s-%06d', $year, $nextNum);
+        $candidate = sprintf('MNT-%s-%06d', $year, $nextNum);
         $chk = $pdo->prepare('SELECT id FROM tickets WHERE ticket_number = ? LIMIT 1');
         $chk->execute([$candidate]);
         $exists = (bool)$chk->fetchColumn();

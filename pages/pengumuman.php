@@ -52,10 +52,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $isAdmin) {
 
 $announcements = $pdo->query('SELECT * FROM announcements ORDER BY is_latest DESC, announcement_date DESC, id DESC')->fetchAll();
 
-render_layout_start('Pengumuman', 'pengumuman');
+render_layout_start('Pengumuman & Jadwal Pemeliharaan', 'pengumuman');
 render_hero_banner(
-    'Pengumuman',
-    'Informasi terbaru mengenai pemeliharaan, perubahan layanan, pembaruan sistem, dan kondisi operasional TI SIGAP.'
+    'Pengumuman & Jadwal Pemeliharaan',
+    'Informasi pemeliharaan berkala, pembaruan sistem, dan kondisi operasional perangkat TI PT KAI Divre III Palembang.'
 );
 ?>
 
@@ -128,8 +128,8 @@ render_hero_banner(
 <div class="section-header-bar">
   <div>
     <div class="eyebrow-orange">INFORMASI TERBARU</div>
-    <h2>Pengumuman dari Tim IT SIGAP</h2>
-    <p>Informasi mengenai layanan dan operasional TI yang perlu diketahui pegawai.</p>
+    <h2>Pengumuman dari Unit Sistem Informasi Divre III</h2>
+    <p>Informasi jadwal pemeliharaan dan operasional perangkat TI di PT KAI Divre III Palembang.</p>
   </div>
   <span class="badge-pill-dot"><span class="dot"></span> <?= count($announcements) ?> pengumuman</span>
 </div>

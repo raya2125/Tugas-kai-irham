@@ -131,10 +131,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-render_layout_start('Buat Tiket Baru', 'buat_tiket');
+render_layout_start('Buat Tiket Pemeliharaan', 'buat_tiket');
 render_hero_banner(
-    'Buat Tiket Baru',
-    'Laporkan kendala IT agar dapat segera ditangani teknisi.'
+    'Buat Tiket Pemeliharaan',
+    'Ajukan pemeliharaan atau perbaikan perangkat sistem informasi pada PT KAI Divre III Palembang.'
 );
 ?>
 

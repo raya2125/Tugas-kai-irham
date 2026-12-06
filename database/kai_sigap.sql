@@ -1,6 +1,7 @@
 -- ============================================================================
--- KAI SIGAP - Sistem Informasi Gangguan dan Penanganan TI
--- Database Schema & Seed Data (MySQL / MariaDB for XAMPP)
+-- Web Monitoring Pemeliharaan Perangkat Sistem Informasi
+-- PT Kereta Api Indonesia (Persero) Divre III Palembang
+-- Database Schema & Seed Data (MySQL / MariaDB for XAMPP & Railway)
 -- ============================================================================
 
 CREATE DATABASE IF NOT EXISTS `kai_sigap`
@@ -27,7 +28,7 @@ DROP TABLE IF EXISTS `users`;
 SET FOREIGN_KEY_CHECKS = 1;
 
 -- ----------------------------------------------------------------------------
--- 1. Users (Pegawai, Teknisi, Admin)
+-- 1. Users (Pegawai, Teknisi TI, Admin TI Divre III Palembang)
 -- ----------------------------------------------------------------------------
 CREATE TABLE `users` (
   `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -37,7 +38,7 @@ CREATE TABLE `users` (
   `password_hash` VARCHAR(255) NOT NULL,
   `role` ENUM('pegawai', 'teknisi', 'admin') NOT NULL DEFAULT 'pegawai',
   `jabatan` VARCHAR(80) NOT NULL,
-  `unit_kerja` VARCHAR(100) NOT NULL,
+  `unit_kerja` VARCHAR(120) NOT NULL,
   `avatar_initial` CHAR(1) NOT NULL,
   `phone` VARCHAR(30) DEFAULT NULL,
   `is_active` TINYINT(1) NOT NULL DEFAULT 1,
@@ -50,7 +51,7 @@ CREATE TABLE `users` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ----------------------------------------------------------------------------
--- 2. IT Service Categories (Layanan IT)
+-- 2. Kategori Perangkat Sistem Informasi (Pemeliharaan TI)
 -- ----------------------------------------------------------------------------
 CREATE TABLE `categories` (
   `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -68,7 +69,7 @@ CREATE TABLE `categories` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ----------------------------------------------------------------------------
--- 3. Stations (Stasiun / Lokasi Operasional)
+-- 3. Lokasi Stasiun & Unit Operasional PT KAI Divre III Palembang
 -- ----------------------------------------------------------------------------
 CREATE TABLE `stations` (
   `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -81,7 +82,7 @@ CREATE TABLE `stations` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ----------------------------------------------------------------------------
--- 4. Tickets
+-- 4. Tiket Pemeliharaan & Monitoring Perangkat Sistem Informasi
 -- ----------------------------------------------------------------------------
 CREATE TABLE `tickets` (
   `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -112,7 +113,7 @@ CREATE TABLE `tickets` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ----------------------------------------------------------------------------
--- 5. Ticket Collaborator Technicians (Import Tiket)
+-- 5. Teknisi Pendamping (Import Tiket Pemeliharaan)
 -- ----------------------------------------------------------------------------
 CREATE TABLE `ticket_technicians` (
   `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -127,7 +128,7 @@ CREATE TABLE `ticket_technicians` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ----------------------------------------------------------------------------
--- 6. Ticket Attachments (Lampiran Pendukung)
+-- 6. Lampiran Bukti Pemeliharaan / Kondisi Perangkat
 -- ----------------------------------------------------------------------------
 CREATE TABLE `ticket_attachments` (
   `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -145,7 +146,7 @@ CREATE TABLE `ticket_attachments` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ----------------------------------------------------------------------------
--- 7. Ticket Messages (Percakapan Tiket)
+-- 7. Percakapan Koordinasi Pemeliharaan
 -- ----------------------------------------------------------------------------
 CREATE TABLE `ticket_messages` (
   `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -160,7 +161,7 @@ CREATE TABLE `ticket_messages` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ----------------------------------------------------------------------------
--- 8. Ticket Message Attachments
+-- 8. Lampiran Pesan Percakapan
 -- ----------------------------------------------------------------------------
 CREATE TABLE `ticket_message_attachments` (
   `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -176,7 +177,7 @@ CREATE TABLE `ticket_message_attachments` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ----------------------------------------------------------------------------
--- 9. Ticket Status / Handling Logs (Riwayat Penanganan)
+-- 9. Log Riwayat Pemeliharaan Perangkat
 -- ----------------------------------------------------------------------------
 CREATE TABLE `ticket_logs` (
   `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -192,7 +193,7 @@ CREATE TABLE `ticket_logs` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ----------------------------------------------------------------------------
--- 10. Troubleshooting Guides (Panduan & Solusi)
+-- 10. SOP & Panduan Pemeliharaan Perangkat Sistem Informasi
 -- ----------------------------------------------------------------------------
 CREATE TABLE `guides` (
   `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -207,7 +208,7 @@ CREATE TABLE `guides` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ----------------------------------------------------------------------------
--- 11. Announcements (Pengumuman)
+-- 11. Pengumuman & Jadwal Pemeliharaan TI Divre III Palembang
 -- ----------------------------------------------------------------------------
 CREATE TABLE `announcements` (
   `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -224,7 +225,7 @@ CREATE TABLE `announcements` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ----------------------------------------------------------------------------
--- 12. Notifications
+-- 12. Notifikasi Monitoring
 -- ----------------------------------------------------------------------------
 CREATE TABLE `notifications` (
   `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -240,97 +241,95 @@ CREATE TABLE `notifications` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ============================================================================
--- SEED DATA
--- Default passwords:
+-- SEED DATA - PT KAI DIVRE III PALEMBANG
+-- Akun Login:
 --   pegawai@kai.id  -> pegawai123
 --   teknisi@kai.id  -> teknisi123
 --   admin@kai.id    -> admin123
---   pegawai2@kai.id -> pegawai123
---   teknisi2@kai.id -> teknisi123
 -- ============================================================================
 
 INSERT INTO `users` (`id`, `nip`, `name`, `email`, `password_hash`, `role`, `jabatan`, `unit_kerja`, `avatar_initial`, `phone`) VALUES
-(1, '199403122020011001', 'Pegawai SIGAP', 'pegawai@kai.id', 'sha256:kai_sigap_pegawai:dcb5b81bc69b014831615bb81aa209f5f7676c3ced29c698ddc594a5f87245fc', 'pegawai', 'Pegawai', 'Divre III Palembang - Stasiun Kertapati', 'P', '0812-7100-1001'),
-(2, '199108212018021002', 'Teknisi SIGAP', 'teknisi@kai.id', 'sha256:kai_sigap_teknisi:38f0c8425e69e1379ae5a9753cebcbbe2a3a316062aa966f054c6a095a2ca301', 'teknisi', 'Teknisi', 'Tim IT SIGAP Divre III', 'T', '0812-7100-2001'),
-(3, '198805102015011003', 'Admin SIGAP', 'admin@kai.id', 'sha256:kai_sigap_admin:7d8d6c4ac87dfa5a89b1779d9fa9dc02f8228482c71c868ad1e2fba06f701e61', 'admin', 'Admin', 'Unit Sistem Informasi & TI', 'A', '0812-7100-3001'),
-(4, '199611042022011004', 'Rizky Pratama', 'pegawai2@kai.id', 'sha256:kai_sigap_pegawai2:722dc2d72a069b1eb417645dd275e652608dab40583768bc93d8d9af79ed2687', 'pegawai', 'Pegawai', 'Divre III Palembang - Stasiun Lahat', 'R', '0812-7100-1002'),
-(5, '199207192019031005', 'Andi Wijaya', 'teknisi2@kai.id', 'sha256:kai_sigap_teknisi2:15689befb2167efbbbbe98dd098b9661b686cfb9f784bff8c9313c3563451242', 'teknisi', 'Teknisi', 'Tim IT Lapangan Wilayah Barat', 'A', '0812-7100-2002');
+(1, '199403122020011001', 'Pegawai Divre III', 'pegawai@kai.id', 'sha256:kai_sigap_pegawai:dcb5b81bc69b014831615bb81aa209f5f7676c3ced29c698ddc594a5f87245fc', 'pegawai', 'Pegawai', 'Stasiun Kertapati - PT KAI Divre III Palembang', 'P', '0812-7100-1001'),
+(2, '199108212018021002', 'Teknisi TI Divre III', 'teknisi@kai.id', 'sha256:kai_sigap_teknisi:38f0c8425e69e1379ae5a9753cebcbbe2a3a316062aa966f054c6a095a2ca301', 'teknisi', 'Teknisi TI', 'Unit Sistem Informasi PT KAI Divre III Palembang', 'T', '0812-7100-2001'),
+(3, '198805102015011003', 'Admin TI Divre III', 'admin@kai.id', 'sha256:kai_sigap_admin:7d8d6c4ac87dfa5a89b1779d9fa9dc02f8228482c71c868ad1e2fba06f701e61', 'admin', 'Admin TI', 'Subunit Pemeliharaan Perangkat SI - Divre III Palembang', 'A', '0812-7100-3001'),
+(4, '199611042022011004', 'Rizky Pratama', 'pegawai2@kai.id', 'sha256:kai_sigap_pegawai2:722dc2d72a069b1eb417645dd275e652608dab40583768bc93d8d9af79ed2687', 'pegawai', 'Pegawai', 'Stasiun Lahat - PT KAI Divre III Palembang', 'R', '0812-7100-1002'),
+(5, '199207192019031005', 'Andi Wijaya', 'teknisi2@kai.id', 'sha256:kai_sigap_teknisi2:15689befb2167efbbbbe98dd098b9661b686cfb9f784bff8c9313c3563451242', 'teknisi', 'Teknisi TI', 'Tim Pemeliharaan TI Lintas Barat Divre III', 'A', '0812-7100-2002');
 
 INSERT INTO `categories` (`id`, `slug`, `name`, `short_desc`, `full_desc`, `sla_text`, `examples_json`, `icon_key`, `accent_color`, `sort_order`) VALUES
-(1, 'perangkat-keras', 'Perangkat Keras', 'Komputer, monitor, dan aksesoris.', 'Penanganan komputer, laptop, monitor, keyboard, mouse, scanner, dan perangkat TI kantor lainnya.', 'Respons <= 2 Jam | Selesai <= 1x24 Jam', '["PC atau laptop tidak menyala / mati mendadak","Monitor berkedip, blank, atau kabel tampilan rusak","Keyboard, mouse, barcode scanner boarding bermasalah","Perangkat CCTV stasiun atau UPS mengalami gangguan"]', 'monitor', '#2563EB', 1),
-(2, 'perangkat-lunak', 'Perangkat Lunak', 'Aplikasi, sistem operasi, dan error.', 'Bantuan terkait aplikasi kerja, sistem operasi, instalasi, pembaruan, dan kendala perangkat lunak.', 'Respons <= 2 Jam | Selesai <= 1x24 Jam', '["Aplikasi operasional KAI error atau force close","Pembaruan sistem operasi & patch keamanan kantor","Instalasi perangkat lunak kerja resmi perusahaan","Kendala unggah lampiran atau ekspor dokumen"]', 'app', '#9333EA', 2),
-(3, 'jaringan', 'Jaringan', 'Internet, LAN, Wi-Fi, dan VPN.', 'Penanganan koneksi LAN, Wi-Fi, internet, VPN, dan gangguan akses jaringan.', 'Respons <= 1 Jam | Selesai <= 4 Jam', '["Koneksi LAN ruang loket atau operasional terputus","Wi-Fi kantor tidak muncul atau gagal autentikasi","Akses VPN dinas gagal tersambung dari luar kantor","Kecepatan jaringan intranet stasiun sangat lambat"]', 'network', '#16A34A', 3),
-(4, 'printer', 'Printer', 'Printer, scanner, dan hasil cetak.', 'Bantuan untuk printer, scanner, koneksi perangkat, dan masalah hasil cetak.', 'Respons <= 2 Jam | Selesai <= 8 Jam', '["Printer loket tidak merespons perintah cetak","Kertas macet (paper jam) atau hasil cetak bergaris","Printer jaringan tidak ditemukan di komputer pegawai","Scanner dokumen operasional gagal membaca berkas"]', 'printer', '#EA580C', 4),
-(5, 'email', 'Email', 'Akses, kirim, dan terima email.', 'Bantuan akun email dinas, pengiriman dan penerimaan email, konfigurasi klien email, serta sinkronisasi mailbox.', 'Respons <= 2 Jam | Selesai <= 8 Jam', '["Tidak bisa mengirim atau menerima email dinas","Konfigurasi akun email di Microsoft Outlook / webmail","Kuota kotak masuk penuh atau kendala lampiran besar","Sinkronisasi email terhenti di perangkat kerja"]', 'mail', '#DC2626', 5),
-(6, 'akun-pengguna', 'Akun Pengguna', 'Login, password, dan akses akun.', 'Login, password, reset kata sandi, aktivasi akun pegawai baru, dan penyesuaian hak akses sistem internal.', 'Respons <= 1 Jam | Selesai <= 4 Jam', '["Lupa kata sandi akun kerja atau akun terkunci","Permintaan aktivasi akun untuk pegawai mutasi/baru","Penyesuaian hak akses modul aplikasi operasional","Kendala otentikasi dua faktor / token login"]', 'user', '#0D9488', 6),
-(7, 'lainnya', 'Lainnya', 'Kendala TI lainnya.', 'Bantuan perangkat pendukung rapat, display jadwal keberangkatan, perangkat multimedia, dan kendala TI umum lainnya.', 'Respons <= 4 Jam | Selesai <= 2x24 Jam', '["Proyektor atau perangkat audio ruang rapat bermasalah","Display informasi penumpang di ruang tunggu gangguan","Permintaan pendampingan teknis acara/rapat dinas","Kendala TI lain di luar kategori standar"]', 'plus-circle', '#475569', 7);
+(1, 'server-storage', 'Server & Storage', 'Server aplikasi, rak data, dan penyimpanan.', 'Monitoring dan pemeliharaan preventif maupun korektif pada server lokal, media penyimpanan, pendingin ruang server, dan perangkat rak data Divre III Palembang.', 'Respons <= 1 Jam | Selesai <= 6 Jam', '["Pengecekan suhu dan kipas pendingin rak server","Pemeliharaan berkala kapasitas penyimpanan (RAID/NAS)","Inspeksi indikator kesehatan hardware server aplikasi","Pemulihan layanan server lokal stasiun operasional"]', 'shield-check', '#1D63DC', 1),
+(2, 'perangkat-komputer', 'PC & Workstation', 'Komputer loket, PC operasional, dan monitor.', 'Pemeliharaan perangkat komputer kerja, PC loket pelayanan penumpang, komputer PPKA, monitor, serta pembersihan komponen perangkat keras secara berkala.', 'Respons <= 2 Jam | Selesai <= 1x24 Jam', '["Pemeliharaan berkala PC loket dan pembersihan debu CPU","Penggantian monitor berkedip atau adaptor daya PC","Pengecekan performa RAM/SSD workstation operasional","Perbaikan keyboard, mouse, dan periferal meja kerja"]', 'monitor', '#2563EB', 2),
+(3, 'jaringan-lan', 'Jaringan & Switch', 'Router, switch, LAN, Wi-Fi, dan fiber optik.', 'Monitoring konektivitas jaringan intranet KAI, pemeliharaan switch distribusi, router stasiun, access point Wi-Fi, serta jalur kabel LAN/fiber optik.', 'Respons <= 1 Jam | Selesai <= 4 Jam', '["Inspeksi port switch dan kabel patch cord ruang PPKA","Pemeliharaan perangkat access point Wi-Fi kantor Divre III","Penanganan putus koneksi intranet antar stasiun lintas","Perapihan kabel jaringan dan labelisasi panel distribusi"]', 'network', '#16A34A', 3),
+(4, 'printer-scanner', 'Printer & Boarding', 'Printer tiket, thermal, dan barcode scanner.', 'Pemeliharaan perangkat pencetak boarding pass, printer thermal loket, mesin cetak administrasi, serta kalibrasi barcode scanner gerbang boarding stasiun.', 'Respons <= 2 Jam | Selesai <= 8 Jam', '["Pembersihan printhead printer thermal loket Kertapati","Kalibrasi barcode scanner e-boarding peron penumpang","Penanganan paper jam dan penggantian komponen roller","Pengecekan driver dan koneksi printer jaringan kantor"]', 'printer', '#EA580C', 4),
+(5, 'cctv-display', 'CCTV & PIDS', 'Kamera pengawas peron dan layar jadwal KA.', 'Pemeliharaan kamera CCTV area stasiun, NVR/DVR perekam keamanan, serta layar Passenger Information Display System (PIDS) jadwal keberangkatan kereta.', 'Respons <= 2 Jam | Selesai <= 12 Jam', '["Perbaikan kamera CCTV peron yang kehilangan sinyal","Pembersihan lensa dan pengecekan konektor daya CCTV","Pemeliharaan layar PIDS jadwal kereta di ruang tunggu","Pengecekan kapasitas harddisk perekaman NVR stasiun"]', 'app', '#9333EA', 5),
+(6, 'ups-kelistrikan', 'UPS & Daya TI', 'Backup daya UPS, baterai rak, dan panel TI.', 'Monitoring kondisi baterai UPS ruang server dan perangkat loket agar sistem informasi tetap beroperasi stabil saat terjadi fluktuasi listrik.', 'Respons <= 1 Jam | Selesai <= 8 Jam', '["Pengujian beban dan tegangan baterai UPS ruang server","Penggantian aki/baterai UPS loket yang melemah","Inspeksi alarm indikator overload pada unit UPS","Pengecekan kestabilan suplai daya perangkat TI kritis"]', 'clock', '#DC2626', 6),
+(7, 'perangkat-lunak', 'Sistem & Aplikasi', 'Pembaruan OS, antivirus, dan aplikasi kerja.', 'Pemeliharaan perangkat lunak sistem informasi operasional, pembaruan patch keamanan sistem operasi, update antivirus korporat, dan optimasi aplikasi.', 'Respons <= 2 Jam | Selesai <= 1x24 Jam', '["Pembaruan patch keamanan OS pada PC loket & kantor","Pemeliharaan dan update definisi antivirus perusahaan","Pengecekan integrasi aplikasi sistem informasi operasional","Backup konfigurasi sistem dan pembersihan berkas log"]', 'plus-circle', '#0D9488', 7);
 
 INSERT INTO `stations` (`id`, `code`, `name`, `daop_divre`) VALUES
-(1, 'KPT', 'Kertapati', 'Divre III Palembang'),
-(2, 'PLB', 'Palembang (Kantor Divre III)', 'Divre III Palembang'),
-(3, 'PBM', 'Prabumulih', 'Divre III Palembang'),
-(4, 'LT', 'Lahat', 'Divre III Palembang'),
-(5, 'ME', 'Muara Enim', 'Divre III Palembang'),
-(6, 'LLG', 'Lubuklinggau', 'Divre III Palembang'),
-(7, 'TI', 'Tebing Tinggi', 'Divre III Palembang'),
-(8, 'BTA', 'Baturaja', 'Divre IV Tanjungkarang'),
-(9, 'TNK', 'Tanjungkarang', 'Divre IV Tanjungkarang'),
-(10, 'GMR', 'Gambir', 'Daop 1 Jakarta'),
-(11, 'BD', 'Bandung (Kantor Pusat)', 'Daop 2 Bandung'),
-(12, 'YK', 'Yogyakarta', 'Daop 6 Yogyakarta');
+(1, 'KPT', 'Stasiun Kertapati', 'PT KAI Divre III Palembang'),
+(2, 'PLB', 'Kantor Divre III Palembang', 'PT KAI Divre III Palembang'),
+(3, 'PBM', 'Stasiun Prabumulih', 'PT KAI Divre III Palembang'),
+(4, 'LT', 'Stasiun Lahat', 'PT KAI Divre III Palembang'),
+(5, 'ME', 'Stasiun Muara Enim', 'PT KAI Divre III Palembang'),
+(6, 'LLG', 'Stasiun Lubuklinggau', 'PT KAI Divre III Palembang'),
+(7, 'TI', 'Stasiun Tebing Tinggi', 'PT KAI Divre III Palembang'),
+(8, 'KRM', 'Stasiun Kramasan', 'PT KAI Divre III Palembang'),
+(9, 'PAY', 'Stasiun Payakabung', 'PT KAI Divre III Palembang'),
+(10, 'GNM', 'Stasiun Gunung Megang', 'PT KAI Divre III Palembang'),
+(11, 'PGK', 'Stasiun Pengandonan', 'PT KAI Divre III Palembang'),
+(12, 'MSL', 'Stasiun Muara Saling', 'PT KAI Divre III Palembang');
 
 INSERT INTO `tickets` (`id`, `ticket_number`, `user_id`, `technician_id`, `station_id`, `category_id`, `title`, `description`, `priority`, `status`, `resolution_note`, `created_at`, `updated_at`, `resolved_at`) VALUES
-(1, '252135165', 1, 2, 1, 4, 'printer', 'Printer loket Stasiun Kertapati tidak merespons saat mencetak struk tiket dan lampu indikator error berkedip.', 'sedang', 'menunggu', NULL, '2026-09-21 16:20:00', '2026-09-21 16:20:00', NULL),
-(2, '595792547', 1, 2, 1, 3, '.', 'Koneksi jaringan intranet di ruang pelayanan penumpang sering terputus secara tiba-tiba.', 'tinggi', 'menunggu', NULL, '2026-09-14 21:45:00', '2026-09-14 21:45:00', NULL),
-(3, 'SIGAP-2026-000016', 1, 2, 1, 1, 'cctv rusak', 'Kamera CCTV area peron jalur 2 tidak tampil di layar pemantauan ruang keamanan stasiun.', 'tinggi', 'menunggu', NULL, '2026-08-28 16:54:00', '2026-08-28 16:54:00', NULL),
-(4, 'SIGAP-2026-000015', 1, 2, 1, 3, 'wifi mati', 'Jaringan Wi-Fi operasional ruang administrasi mati total sehingga perangkat tidak dapat terhubung ke sistem.', 'tinggi', 'menunggu', NULL, '2026-08-26 16:02:00', '2026-08-26 16:02:00', NULL),
-(5, 'SIGAP-2026-000014', 1, 2, 1, 4, 'Tes end to end sigap', 'Pengujian alur pelaporan gangguan printer jaringan dan pengecekan respons antrean teknisi.', 'sedang', 'diproses', NULL, '2026-08-13 22:45:00', '2026-08-14 09:15:00', NULL),
-(6, 'SIGAP-2026-000013', 1, 2, 1, 2, 'test foto', 'Pengujian unggah bukti lampiran foto pada laporan kendala perangkat lunak sistem operasional.', 'sedang', 'selesai', 'Telah dilakukan penyesuaian modul upload gambar dan verifikasi hak akses folder penyimpanan. Fitur berjalan normal.', '2026-08-13 10:15:00', '2026-08-13 15:42:00', '2026-08-13 15:42:00'),
-(7, 'SIGAP-2026-000012', 1, 2, 2, 5, 'Email dinas gagal mengirim lampiran PDF', 'Saat mengirim laporan harian berlampiran PDF ke email pusat, pesan tertahan di kotak keluar.', 'sedang', 'menunggu', NULL, '2026-08-11 11:20:00', '2026-08-11 11:20:00', NULL),
-(8, 'SIGAP-2026-000011', 1, 2, 3, 6, 'Permintaan reset password akun pegawai', 'Akun portal internal terkunci setelah pergantian perangkat komputer di ruang administrasi Prabumulih.', 'rendah', 'diproses', NULL, '2026-08-09 14:05:00', '2026-08-10 08:30:00', NULL),
-(9, '583104729', 4, 5, 4, 1, 'Monitor pos PPKA berkedip dan mati', 'Monitor utama komputer PPKA Stasiun Lahat berkedip lalu kehilangan sinyal tampilan.', 'tinggi', 'menunggu', NULL, '2026-09-20 09:30:00', '2026-09-20 09:30:00', NULL),
-(10, 'SIGAP-2026-000017', 4, 5, 2, 7, 'Proyektor ruang rapat tidak terdeteksi', 'Proyektor ruang rapat lantai 2 Kantor Divre III tidak mendeteksi sinyal HDMI dari laptop presentasi.', 'sedang', 'menunggu', NULL, '2026-09-19 13:15:00', '2026-09-19 13:15:00', NULL);
+(1, 'MNT-2026-000018', 1, 2, 1, 4, 'Pemeliharaan printer thermal loket 2 Kertapati', 'Hasil cetak boarding pass pada printer thermal loket 2 Stasiun Kertapati mulai pudar dan perlu pembersihan printhead serta pengecekan roller.', 'sedang', 'menunggu', NULL, '2026-09-21 16:20:00', '2026-09-21 16:20:00', NULL),
+(2, 'MNT-2026-000017', 1, 2, 3, 3, 'Pengecekan switch jaringan ruang PPKA Prabumulih', 'Indikator port uplink pada switch distribusi ruang PPKA berkedip tidak stabil sehingga akses sistem informasi operasional sempat melambat.', 'tinggi', 'menunggu', NULL, '2026-09-14 21:45:00', '2026-09-14 21:45:00', NULL),
+(3, 'MNT-2026-000016', 1, 2, 1, 5, 'Perbaikan kamera CCTV peron jalur 2 Kertapati', 'Kamera CCTV pengawas area peron jalur 2 tidak mengirimkan tayangan ke monitor ruang keamanan dan NVR menunjukkan status offline.', 'tinggi', 'menunggu', NULL, '2026-08-28 16:54:00', '2026-08-28 16:54:00', NULL),
+(4, 'MNT-2026-000015', 1, 2, 2, 6, 'Penggantian baterai UPS rak server Divre III', 'Unit UPS 3000VA di ruang server Kantor Divre III Palembang memunculkan indikator Replace Battery saat pengujian backup daya rutin.', 'tinggi', 'menunggu', NULL, '2026-08-26 16:02:00', '2026-08-26 16:02:00', NULL),
+(5, 'MNT-2026-000014', 1, 2, 1, 4, 'Kalibrasi barcode scanner boarding gate Kertapati', 'Pemeliharaan dan kalibrasi ulang 2 unit barcode scanner pada gerbang boarding Stasiun Kertapati agar pembacaan QR tiket lebih responsif.', 'sedang', 'diproses', NULL, '2026-08-13 22:45:00', '2026-08-14 09:15:00', NULL),
+(6, 'MNT-2026-000013', 1, 2, 1, 7, 'Pembaruan patch keamanan & antivirus PC loket', 'Pemeliharaan perangkat lunak berkala berupa pembaruan patch keamanan sistem operasi dan update antivirus pada 4 unit PC loket Stasiun Kertapati.', 'sedang', 'selesai', 'Seluruh 4 unit PC loket Stasiun Kertapati telah diperbarui patch keamanan OS, definisi antivirus aktif, dan hasil uji aplikasi operasional normal.', '2026-08-13 10:15:00', '2026-08-13 15:42:00', '2026-08-13 15:42:00'),
+(7, 'MNT-2026-000012', 1, 2, 2, 1, 'Inspeksi suhu dan pembersihan server ruang data', 'Jadwal pemeliharaan preventif bulanan untuk pengecekan suhu ruang server, kipas pendingin rak, dan kapasitas penyimpanan NAS Divre III.', 'sedang', 'menunggu', NULL, '2026-08-11 11:20:00', '2026-08-11 11:20:00', NULL),
+(8, 'MNT-2026-000011', 1, 2, 1, 5, 'Kalibrasi layar PIDS jadwal keberangkatan KA', 'Penyesuaian tampilan dan pemeliharaan konektor HDMI layar Passenger Information Display System (PIDS) ruang tunggu penumpang Kertapati.', 'rendah', 'diproses', NULL, '2026-08-09 14:05:00', '2026-08-10 08:30:00', NULL),
+(9, '583104729', 4, 5, 4, 2, 'Monitor komputer PPKA Stasiun Lahat berkedip', 'Layar monitor workstation utama di ruang PPKA Stasiun Lahat sering berkedip dan membutuhkan pengecekan kabel display serta catu daya.', 'tinggi', 'menunggu', NULL, '2026-09-20 09:30:00', '2026-09-20 09:30:00', NULL),
+(10, 'MNT-2026-000019', 4, 5, 5, 3, 'Perapihan kabel LAN & patch panel Muara Enim', 'Permintaan pemeliharaan kabel jaringan dan penggantian konektor RJ45 ruang administrasi Stasiun Muara Enim.', 'sedang', 'menunggu', NULL, '2026-09-19 13:15:00', '2026-09-19 13:15:00', NULL);
 
 INSERT INTO `ticket_messages` (`id`, `ticket_id`, `sender_id`, `message`, `created_at`) VALUES
-(1, 1, 1, 'halo', '2026-09-21 09:20:00'),
-(2, 5, 1, 'Mohon bantuannya untuk pengecekan driver printer pada PC loket 2.', '2026-08-13 22:50:00'),
-(3, 5, 2, 'Baik, laporan sedang kami proses dan teknisi menuju lokasi untuk pengecekan spooler serta koneksi USB.', '2026-08-14 09:15:00'),
-(4, 6, 1, 'Lampiran foto kendala sudah dikirimkan melalui form laporan.', '2026-08-13 10:20:00'),
-(5, 6, 2, 'Terima kasih, kendala sudah diperbaiki dan terkonfirmasi normal kembali.', '2026-08-13 15:42:00');
+(1, 1, 1, 'Halo Tim TI, mohon penjadwalan pembersihan printhead printer thermal loket 2 Kertapati sebelum keberangkatan KA malam.', '2026-09-21 09:20:00'),
+(2, 5, 1, 'Scanner boarding gate 2 agak lambat membaca tiket dari layar ponsel penumpang.', '2026-08-13 22:50:00'),
+(3, 5, 2, 'Baik, teknisi sedang melakukan pembersihan lensa optik dan kalibrasi sensitivitas sensor scanner di lokasi.', '2026-08-14 09:15:00'),
+(4, 6, 1, 'Keempat PC loket sudah siap dilakukan maintenance patch keamanan setelah pergantian shift.', '2026-08-13 10:20:00'),
+(5, 6, 2, 'Pemeliharaan selesai dilaksanakan. Semua perangkat sudah diverifikasi aman dan siap operasional.', '2026-08-13 15:42:00');
 
 INSERT INTO `ticket_logs` (`id`, `ticket_id`, `actor_id`, `action_type`, `description`, `created_at`) VALUES
-(1, 1, 1, 'created', 'Tiket laporan dibuat oleh Pegawai SIGAP dan diteruskan ke Teknisi SIGAP.', '2026-09-21 16:20:00'),
-(2, 2, 1, 'created', 'Tiket laporan dibuat oleh Pegawai SIGAP.', '2026-09-14 21:45:00'),
-(3, 3, 1, 'created', 'Tiket laporan dibuat oleh Pegawai SIGAP.', '2026-08-28 16:54:00'),
-(4, 4, 1, 'created', 'Tiket laporan dibuat oleh Pegawai SIGAP.', '2026-08-26 16:02:00'),
-(5, 5, 1, 'created', 'Tiket laporan dibuat oleh Pegawai SIGAP.', '2026-08-13 22:45:00'),
-(6, 5, 2, 'status_changed', 'Status tiket diubah dari Menunggu menjadi Diproses oleh Teknisi SIGAP.', '2026-08-14 09:15:00'),
-(7, 6, 1, 'created', 'Tiket laporan dibuat oleh Pegawai SIGAP.', '2026-08-13 10:15:00'),
-(8, 6, 2, 'status_changed', 'Status tiket diubah menjadi Diproses oleh Teknisi SIGAP.', '2026-08-13 11:00:00'),
-(9, 6, 2, 'completed', 'Tiket diselesaikan oleh Teknisi SIGAP.', '2026-08-13 15:42:00'),
-(10, 7, 1, 'created', 'Tiket laporan dibuat oleh Pegawai SIGAP.', '2026-08-11 11:20:00'),
-(11, 8, 1, 'created', 'Tiket laporan dibuat oleh Pegawai SIGAP.', '2026-08-09 14:05:00'),
-(12, 8, 2, 'status_changed', 'Status tiket diubah menjadi Diproses oleh Teknisi SIGAP.', '2026-08-10 08:30:00'),
-(13, 9, 4, 'created', 'Tiket laporan dibuat oleh Rizky Pratama dan ditugaskan ke Andi Wijaya.', '2026-09-20 09:30:00'),
-(14, 10, 4, 'created', 'Tiket laporan dibuat oleh Rizky Pratama dan ditugaskan ke Andi Wijaya.', '2026-09-19 13:15:00');
+(1, 1, 1, 'created', 'Tiket pemeliharaan dibuat oleh Pegawai Divre III dan diteruskan ke Teknisi TI Divre III.', '2026-09-21 16:20:00'),
+(2, 2, 1, 'created', 'Tiket pemeliharaan jaringan dibuat oleh Pegawai Divre III.', '2026-09-14 21:45:00'),
+(3, 3, 1, 'created', 'Tiket perbaikan CCTV dibuat oleh Pegawai Divre III.', '2026-08-28 16:54:00'),
+(4, 4, 1, 'created', 'Tiket penggantian baterai UPS dibuat oleh Pegawai Divre III.', '2026-08-26 16:02:00'),
+(5, 5, 1, 'created', 'Tiket kalibrasi barcode scanner dibuat oleh Pegawai Divre III.', '2026-08-13 22:45:00'),
+(6, 5, 2, 'status_changed', 'Status tiket diubah dari Menunggu menjadi Diproses oleh Teknisi TI Divre III.', '2026-08-14 09:15:00'),
+(7, 6, 1, 'created', 'Tiket pemeliharaan perangkat lunak dibuat oleh Pegawai Divre III.', '2026-08-13 10:15:00'),
+(8, 6, 2, 'status_changed', 'Status tiket diubah menjadi Diproses oleh Teknisi TI Divre III.', '2026-08-13 11:00:00'),
+(9, 6, 2, 'completed', 'Pemeliharaan perangkat selesai diverifikasi oleh Teknisi TI Divre III.', '2026-08-13 15:42:00'),
+(10, 7, 1, 'created', 'Jadwal inspeksi ruang server dibuat oleh Pegawai Divre III.', '2026-08-11 11:20:00'),
+(11, 8, 1, 'created', 'Tiket kalibrasi PIDS dibuat oleh Pegawai Divre III.', '2026-08-09 14:05:00'),
+(12, 8, 2, 'status_changed', 'Status tiket diubah menjadi Diproses oleh Teknisi TI Divre III.', '2026-08-10 08:30:00'),
+(13, 9, 4, 'created', 'Tiket pemeliharaan monitor dibuat oleh Rizky Pratama dan ditugaskan ke Andi Wijaya.', '2026-09-20 09:30:00'),
+(14, 10, 4, 'created', 'Tiket perapihan jaringan dibuat oleh Rizky Pratama dan ditugaskan ke Andi Wijaya.', '2026-09-19 13:15:00');
 
 INSERT INTO `guides` (`id`, `badge_label`, `category_slug`, `title`, `summary`, `steps_json`, `sort_order`) VALUES
-(1, 'PERANGKAT', 'perangkat-keras', 'Komputer tidak menyala', 'Langkah sederhana yang dapat dilakukan ketika komputer atau laptop tidak menyala.', '["Pastikan kabel daya PC atau adaptor laptop terpasang kuat ke stopkontak dan port perangkat.","Periksa apakah saklar daya pada terminal listrik (stopkontak/UPS) dalam posisi ON dan lampu indikator menyala.","Tekan tombol power selama 5 detik untuk mereset daya sisa, lalu tekan kembali sekali secara normal.","Jika lampu indikator tidak menyala sama sekali atau tercium bau hangus, segera cabut kabel listrik dan buat tiket ke Tim IT SIGAP."]', 1),
-(2, 'JARINGAN', 'jaringan', 'Tidak bisa terhubung Wi-Fi', 'Periksa koneksi Wi-Fi sebelum melaporkan gangguan jaringan.', '["Pastikan fitur Wi-Fi pada komputer atau laptop dalam keadaan aktif dan mode pesawat (Airplane Mode) nonaktif.","Putuskan sambungan (Forget/Disconnect) lalu sambungkan ulang ke SSID resmi kantor KAI.","Periksa apakah perangkat lain di ruangan yang sama juga mengalami gangguan serupa.","Jika koneksi LAN maupun Wi-Fi tetap gagal memperoleh IP, laporkan melalui menu Buat Tiket kategori Jaringan."]', 2),
-(3, 'PRINTER', 'printer', 'Printer tidak mencetak atau offline', 'Pastikan kabel daya, status antrean cetak, dan koneksi kabel printer terhubung baik.', '["Cek apakah lampu indikator daya printer menyala dan tidak ada lampu merah peringatan kertas habis/macet.","Buka Control Panel > Devices and Printers, pastikan printer tidak berstatus Offline atau Pause Printing.","Cabut dan pasang kembali kabel USB printer atau restart printer selama 15 detik.","Bersihkan dokumen tertahan di Print Queue lalu coba cetak halaman uji (Test Page)."]', 3),
-(4, 'EMAIL', 'email', 'Email dinas tidak bisa kirim atau terima', 'Periksa koneksi jaringan, kapasitas kotak masuk, dan ukuran lampiran sebelum melapor.', '["Pastikan koneksi internet/intranet kantor aktif dengan membuka halaman web internal.","Periksa kapasitas penyimpanan mailbox Anda; hapus pesan besar di folder Trash/Sent jika hampir penuh.","Pastikan ukuran total lampiran file tidak melebihi batas maksimal 20 MB per email.","Muat ulang sesi webmail atau restart aplikasi Microsoft Outlook Anda."]', 4),
-(5, 'AKUN', 'akun-pengguna', 'Lupa password atau akun terkunci', 'Langkah pemeriksaan awal sebelum mengajukan reset kata sandi akun kerja.', '["Pastikan tombol Caps Lock tidak aktif dan tata letak keyboard sudah sesuai saat mengetik kata sandi.","Tunggu 15 menit jika akun terkunci sementara akibat kesalahan kata sandi berulang.","Siapkan NIP dan unit kerja Anda untuk verifikasi identitas oleh Tim IT.","Buat tiket pada kategori Akun Pengguna jika tetap tidak dapat masuk."]', 5),
-(6, 'APLIKASI', 'perangkat-lunak', 'Aplikasi internal error atau lambat', 'Lakukan penyegaran sesi aplikasi dan cek pengumuman pemeliharaan sistem.', '["Periksa halaman Pengumuman di SIGAP untuk memastikan tidak sedang berlangsung pemeliharaan sistem.","Tutup seluruh jendela browser/aplikasi yang bermasalah, bersihkan cache, lalu buka ulang.","Catat kode error atau ambil tangkapan layar (screenshot) pesan kesalahan yang muncul.","Jika kendala berlanjut pada lebih dari satu perangkat, segera kirim tiket disertai lampiran screenshot."]', 6),
-(7, 'JARINGAN', 'jaringan', 'Koneksi LAN terputus atau lambat', 'Periksa kondisi kabel LAN, lampu indikator port RJ45, dan switch meja kerja.', '["Periksa apakah kabel LAN (RJ45) terpasang klik dengan sempurna pada CPU maupun stopkontak dinding.","Amati lampu indikator di port LAN komputer; pastikan lampu hijau/kuning berkedip.","Coba pindahkan ke port cadangan terdekat atau restart komputer sekali.","Laporkan nomor port dan lokasi stasiun melalui tiket Jaringan jika lampu indikator tetap mati."]', 7),
-(8, 'PERANGKAT', 'perangkat-keras', 'Monitor blank atau tidak tampil', 'Cek sumber input monitor, kabel HDMI/VGA, dan kelistrikan layar.', '["Pastikan lampu indikator daya pada monitor menyala dan tombol power monitor aktif.","Periksa kekencangan kabel HDMI, DisplayPort, atau VGA di belakang monitor dan CPU.","Tekan tombol Input/Source pada monitor untuk memastikan sumber sinyal sesuai.","Jika CPU menyala tetapi layar tetap gelap (No Signal), segera buat tiket kategori Perangkat Keras."]', 8);
+(1, 'PC & WORKSTATION', 'perangkat-komputer', 'Pengecekan awal PC operasional tidak menyala', 'Langkah pemeriksaan mandiri sebelum melaporkan kendala komputer loket atau kantor.', '["Pastikan kabel daya CPU dan monitor terpasang kencang pada unit UPS atau stopkontak dinding.","Periksa indikator daya pada unit UPS untuk memastikan listrik mengalir normal.","Tekan tombol power selama 5 detik untuk membuang sisa muatan daya, lalu nyalakan ulang.","Jika indikator tetap mati atau terdengar bunyi alarm UPS, segera buat tiket pemeliharaan."]', 1),
+(2, 'JARINGAN', 'jaringan-lan', 'Inspeksi konektivitas LAN & Wi-Fi stasiun', 'Verifikasi indikator lampu port jaringan sebelum mengajukan tiket pemeliharaan.', '["Periksa kekencangan kabel patch cord RJ45 pada port komputer dan panel dinding.","Amati lampu indikator hijau/kuning pada port LAN dan perangkat switch terdekat.","Untuk Wi-Fi kantor, lakukan disconnect lalu sambungkan kembali ke SSID resmi PT KAI.","Jika jaringan intranet tetap terputus pada beberapa perangkat, buat tiket kategori Jaringan & Switch."]', 2),
+(3, 'PRINTER & BOARDING', 'printer-scanner', 'Pemeliharaan ringan printer thermal loket', 'Penanganan awal jika hasil cetak boarding pass pudar atau kertas tersangkut.', '["Matikan daya printer sebelum membuka penutup kompartemen kertas thermal.","Pastikan posisi gulungan kertas thermal tidak terbalik dan tidak ada serpihan kertas di roller.","Bersihkan area sensor kertas secara lembut dengan kain kering bebas serat.","Nyalakan kembali printer dan lakukan uji cetak satu halaman (Self-Test)."]', 3),
+(4, 'UPS & DAYA', 'ups-kelistrikan', 'Pemeriksaan alarm dan indikator baterai UPS', 'Langkah pengamanan perangkat sistem informasi saat UPS berbunyi terus-menerus.', '["Catat warna lampu indikator pada panel depan UPS (hijau normal, kuning baterai, merah overload/fault).","Pastikan tidak ada perangkat berdaya tinggi (seperti pemanas/printer laser besar) yang dicolok ke UPS PC.","Segera simpan pekerjaan pada sistem informasi operasional bila alarm baterai melemah aktif.","Laporkan kode model UPS dan lokasi stasiun melalui tiket kategori UPS & Daya TI."]', 4),
+(5, 'CCTV & PIDS', 'cctv-display', 'Cek awal kamera CCTV atau layar PIDS blank', 'Pemeriksaan dasar suplai daya dan konektor tampilan ruang tunggu/peron.', '["Pastikan adaptor daya perangkat NVR, kamera, atau display PIDS menyala normal.","Periksa kabel HDMI/VGA pada layar PIDS apakah terpasang kencang dan sumber input sesuai.","Catat nomor kanal (channel) kamera CCTV yang tidak tampil pada monitor pos keamanan.","Buat tiket pemeliharaan CCTV & PIDS agar teknisi dapat melakukan pengecekan fisik."]', 5),
+(6, 'SERVER', 'server-storage', 'Monitoring suhu & indikator ruang server', 'Prosedur inspeksi harian kondisi fisik perangkat server dan pendingin ruangan.', '["Pastikan suhu ruang server berada pada rentang aman (18°C - 24°C) dan AC beroperasi normal.","Amati lampu LED status pada panel depan server dan storage (pastikan tidak ada LED amber/merah).","Hindari meletakkan barang yang menghalangi sirkulasi udara di depan atau belakang rak server.","Laporkan segera apabila terdengar bunyi kipas tidak normal atau suhu ruangan meningkat."]', 6),
+(7, 'APLIKASI', 'perangkat-lunak', 'Pemeliharaan rutin performa sistem & aplikasi', 'Langkah menjaga kelancaran aplikasi sistem informasi pada komputer operasional.', '["Tutup tab browser atau aplikasi yang tidak digunakan agar penggunaan memori tetap ringan.","Pastikan pembaruan antivirus korporat berjalan rutin sesuai jadwal di Pengumuman TI.","Lakukan restart komputer secara berkala setelah pergantian shift operasional.","Jika muncul pesan galat berulang, simpan tangkapan layar dan kirim melalui tiket Sistem & Aplikasi."]', 7),
+(8, 'PRINTER & BOARDING', 'printer-scanner', 'Penanganan barcode scanner tidak membaca tiket', 'Pengecekan kabel USB dan kebersihan kaca pemindai pada gerbang boarding.', '["Bersihkan permukaan kaca sensor scanner menggunakan kain mikrofiber kering.","Cabut dan pasang kembali konektor USB scanner pada port komputer boarding.","Uji pemindaian menggunakan sampel kode QR/barcode dengan jarak 10-15 cm.","Jika sinar pemindai tidak muncul, segera buat tiket pemeliharaan Printer & Boarding."]', 8);
 
 INSERT INTO `announcements` (`id`, `type`, `title`, `content`, `announcement_date`, `is_latest`, `created_by`) VALUES
-(1, 'Pemeliharaan', 'Pemeliharaan Jaringan Kantor', 'Informasi pemeliharaan jaringan akan diumumkan oleh Tim IT SIGAP melalui SIGAP. Pekerjaan peremajaan switch inti dijadwalkan pukul 22.00 - 23.30 WIB guna menjaga keandalan koneksi intranet antar stasiun.', '2026-09-14', 1, 3),
-(2, 'Informasi', 'Pembaruan Aplikasi', 'Pastikan aplikasi kerja menggunakan versi terbaru untuk mendapatkan perbaikan dan keamanan terkini. Pembaruan otomatis berjalan saat perangkat dinyalakan ulang pada jaringan kantor.', '2026-09-12', 0, 3),
-(3, 'Layanan', 'Peningkatan Layanan IT SIGAP', 'Tim IT SIGAP memperluas dukungan penanganan insiden terpadu untuk seluruh stasiun operasional Divre dan Daop dengan pelacakan status waktu nyata serta fitur komunikasi langsung pada setiap tiket.', '2026-09-10', 0, 3);
+(1, 'Pemeliharaan', 'Pemeliharaan Berkala Server & Jaringan Divre III', 'Unit Sistem Informasi PT KAI Divre III Palembang akan melaksanakan pemeliharaan preventif server inti dan switch distribusi pada pukul 22.00 - 23.30 WIB guna menjaga keandalan perangkat sistem informasi lintas Kertapati - Lubuklinggau.', '2026-09-14', 1, 3),
+(2, 'Informasi', 'Pembaruan Patch Keamanan Perangkat Operasional', 'Seluruh unit stasiun di lingkungan PT KAI Divre III Palembang diimbau memastikan komputer loket dan administrasi tetap aktif saat jadwal sinkronisasi patch keamanan dan antivirus korporat.', '2026-09-12', 0, 3),
+(3, 'Layanan', 'Optimalisasi Monitoring Pemeliharaan Perangkat TI', 'Sistem Monitoring Pemeliharaan Perangkat Sistem Informasi Divre III Palembang kini mendukung pelacakan progres pemeliharaan real-time, kolaborasi teknisi lapangan, serta ekspor berita acara PDF dan Excel.', '2026-09-10', 0, 3);
 
 INSERT INTO `notifications` (`user_id`, `title`, `message`, `link_url`, `is_read`, `created_at`) VALUES
-(1, 'Pemeliharaan Jaringan Kantor', 'Terdapat pengumuman pemeliharaan jaringan terbaru dari Tim IT SIGAP.', 'pages/pengumuman.php', 0, '2026-09-21 16:25:00'),
-(1, 'Tiket #SIGAP-2026-000014 Diproses', 'Teknisi SIGAP sedang menangani tiket Tes end to end sigap.', 'pages/tiket_detail.php?id=5', 1, '2026-08-14 09:15:00'),
-(2, 'Tiket Baru #252135165', 'Pegawai SIGAP melaporkan kendala printer di Stasiun Kertapati.', 'pages/tiket_detail.php?id=1', 0, '2026-09-21 16:20:00'),
-(3, 'Laporan Baru Masuk', 'Terdapat 7 tiket dengan status Menunggu penanganan di sistem.', 'pages/semua_tiket.php?status=menunggu', 0, '2026-09-21 16:20:00');
+(1, 'Jadwal Pemeliharaan Berkala', 'Terdapat jadwal pemeliharaan server & jaringan PT KAI Divre III Palembang.', 'pages/pengumuman.php', 0, '2026-09-21 16:25:00'),
+(1, 'Tiket #MNT-2026-000014 Diproses', 'Teknisi TI Divre III sedang memproses kalibrasi barcode scanner Kertapati.', 'pages/tiket_detail.php?id=5', 1, '2026-08-14 09:15:00'),
+(2, 'Tiket Baru #MNT-2026-000018', 'Pegawai Divre III melaporkan kebutuhan pemeliharaan printer thermal loket 2 Kertapati.', 'pages/tiket_detail.php?id=1', 0, '2026-09-21 16:20:00'),
+(3, 'Monitoring Pemeliharaan TI', 'Terdapat 7 tiket pemeliharaan berstatus Menunggu di wilayah PT KAI Divre III Palembang.', 'pages/semua_tiket.php?status=menunggu', 0, '2026-09-21 16:20:00');

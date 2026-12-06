@@ -5,9 +5,11 @@
 
 date_default_timezone_set('Asia/Jakarta');
 
-define('APP_NAME', 'KAI SIGAP');
-define('APP_SUBTITLE', 'Sistem Informasi Gangguan dan Penanganan TI');
-define('APP_VERSION', '1.0.0');
+define('APP_NAME', 'SIM-TI KAI Divre III Palembang');
+define('APP_SHORT_NAME', 'SIM-TI');
+define('APP_SUBTITLE', 'Monitoring Pemeliharaan Perangkat Sistem Informasi');
+define('APP_UNIT', 'PT KAI Divre III Palembang');
+define('APP_VERSION', '2.0.0');
 
 // Path fisik root proyek
 define('BASE_PATH', dirname(__DIR__));

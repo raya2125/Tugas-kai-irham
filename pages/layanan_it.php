@@ -6,10 +6,10 @@ $pdo = db();
 
 $categories = $pdo->query('SELECT * FROM categories ORDER BY sort_order ASC')->fetchAll();
 
-render_layout_start('Layanan IT SIGAP', 'layanan');
+render_layout_start('Layanan Pemeliharaan TI', 'layanan');
 render_hero_banner(
-    'Layanan IT SIGAP',
-    'Temukan layanan yang dapat membantu kebutuhan dan kendala IT Anda di lingkungan kerja melalui SIGAP.'
+    'Layanan Pemeliharaan Perangkat SI',
+    'Cakupan pemeliharaan perangkat sistem informasi di lingkungan PT KAI Divre III Palembang.'
 );
 ?>
 
@@ -17,9 +17,9 @@ render_hero_banner(
   <div class="info-callout-left">
     <span class="info-circle-icon"><?= ui_icon('info', 'icon-md') ?></span>
     <div>
-      <h2 class="card-title">Apa yang dapat dibantu Tim IT?</h2>
+      <h2 class="card-title">Cakupan Pemeliharaan Perangkat Sistem Informasi</h2>
       <p class="card-sub" style="margin-top:4px;">
-        Layanan IT berisi jenis perangkat, aplikasi, koneksi, dan sistem yang dapat ditangani oleh Tim IT SIGAP. Pilih layanan untuk melihat cakupan penanganannya.
+        Halaman ini menampilkan kategori perangkat sistem informasi yang dipantau dan dipelihara oleh Unit Sistem Informasi PT KAI Divre III Palembang. Pilih kategori untuk melihat ruang lingkup dan target SLA.
       </p>
     </div>
   </div>
@@ -31,8 +31,8 @@ render_hero_banner(
 
 <div class="section-header-bar">
   <div>
-    <h2>Layanan yang tersedia</h2>
-    <p>Pilih layanan untuk melihat cakupan penanganan dan contoh kendala yang dapat dibantu oleh Tim IT SIGAP.</p>
+    <h2>Kategori Perangkat yang Dipelihara</h2>
+    <p>Pilih kategori perangkat untuk melihat ruang lingkup pemeliharaan dan contoh tindakan teknis.</p>
   </div>
 </div>
 
