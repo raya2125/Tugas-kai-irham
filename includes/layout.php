@@ -8,54 +8,17 @@ require_once __DIR__ . '/icons.php';
 
 function nav_items_for_role(string $role): array
 {
-    if ($role === 'teknisi') {
-        return [
-            ['key' => 'dashboard', 'label' => 'Dashboard', 'href' => 'pages/dashboard.php', 'icon' => 'home'],
-            ['key' => 'perangkat', 'label' => 'Monitoring Perangkat', 'href' => 'pages/perangkat.php', 'icon' => 'monitor'],
-            ['key' => 'jadwal', 'label' => 'Jadwal Pemeliharaan', 'href' => 'pages/jadwal_pemeliharaan.php', 'icon' => 'calendar'],
-            ['key' => 'tickets', 'label' => 'Daftar Tiket', 'href' => 'pages/daftar_tiket.php', 'icon' => 'doc'],
-            ['key' => 'import', 'label' => 'Import Tiket', 'href' => 'pages/import_tiket.php', 'icon' => 'import'],
-            ['key' => 'layanan', 'label' => 'Layanan IT', 'href' => 'pages/layanan_it.php', 'icon' => 'shield-check'],
-            ['key' => 'panduan', 'label' => 'Panduan & Solusi', 'href' => 'pages/panduan.php', 'icon' => 'guide'],
-            ['key' => 'pengumuman', 'label' => 'Pengumuman', 'href' => 'pages/pengumuman.php', 'icon' => 'megaphone'],
-        ];
-    }
-
-    if ($role === 'admin') {
-        return [
-            ['key' => 'dashboard', 'label' => 'Dashboard', 'href' => 'pages/dashboard.php', 'icon' => 'home'],
-            ['key' => 'perangkat', 'label' => 'Monitoring Perangkat', 'href' => 'pages/perangkat.php', 'icon' => 'monitor'],
-            ['key' => 'jadwal', 'label' => 'Jadwal Pemeliharaan', 'href' => 'pages/jadwal_pemeliharaan.php', 'icon' => 'calendar'],
-            ['key' => 'tickets', 'label' => 'Semua Tiket', 'href' => 'pages/semua_tiket.php', 'icon' => 'doc'],
-            ['key' => 'riwayat', 'label' => 'Riwayat Tiket', 'href' => 'pages/riwayat_tiket.php', 'icon' => 'history'],
-            ['key' => 'layanan', 'label' => 'Layanan IT', 'href' => 'pages/layanan_it.php', 'icon' => 'shield-check'],
-            ['key' => 'panduan', 'label' => 'Panduan & Solusi', 'href' => 'pages/panduan.php', 'icon' => 'guide'],
-            ['key' => 'pengumuman', 'label' => 'Pengumuman', 'href' => 'pages/pengumuman.php', 'icon' => 'megaphone'],
-        ];
-    }
-
-    // Default: pegawai
     return [
         ['key' => 'dashboard', 'label' => 'Dashboard', 'href' => 'pages/dashboard.php', 'icon' => 'home'],
-        ['key' => 'perangkat', 'label' => 'Monitoring Perangkat', 'href' => 'pages/perangkat.php', 'icon' => 'monitor'],
-        ['key' => 'jadwal', 'label' => 'Jadwal Pemeliharaan', 'href' => 'pages/jadwal_pemeliharaan.php', 'icon' => 'calendar'],
-        ['key' => 'buat_tiket', 'label' => 'Buat Tiket', 'href' => 'pages/buat_tiket.php', 'icon' => 'plus'],
-        ['key' => 'tickets', 'label' => 'Tiket Saya', 'href' => 'pages/tiket_saya.php', 'icon' => 'doc'],
-        ['key' => 'layanan', 'label' => 'Layanan IT', 'href' => 'pages/layanan_it.php', 'icon' => 'shield-check'],
-        ['key' => 'panduan', 'label' => 'Panduan & Solusi', 'href' => 'pages/panduan.php', 'icon' => 'guide'],
-        ['key' => 'pengumuman', 'label' => 'Pengumuman', 'href' => 'pages/pengumuman.php', 'icon' => 'megaphone'],
+        ['key' => 'perangkat', 'label' => 'Inventaris Perangkat', 'href' => 'pages/perangkat.php', 'icon' => 'monitor'],
+        ['key' => 'jadwal', 'label' => 'Jadwal & Pemeliharaan', 'href' => 'pages/jadwal_pemeliharaan.php', 'icon' => 'calendar'],
+        ['key' => 'laporan', 'label' => 'Laporan & Rekapitulasi', 'href' => 'pages/laporan.php', 'icon' => 'doc'],
     ];
 }
 
 function search_target_for_role(string $role): string
 {
-    if ($role === 'teknisi') {
-        return url('pages/daftar_tiket.php');
-    }
-    if ($role === 'admin') {
-        return url('pages/semua_tiket.php');
-    }
-    return url('pages/tiket_saya.php');
+    return url('pages/perangkat.php');
 }
 
 function render_layout_start(string $pageTitle, string $activeNav = 'dashboard', string $searchValue = ''): void
@@ -124,14 +87,48 @@ function render_layout_start(string $pageTitle, string $activeNav = 'dashboard',
         <nav class="sidebar-nav" aria-label="Navigasi Utama">
 HTML;
 
+    $devTotalCount = (int)$pdo->query('SELECT COUNT(*) FROM devices')->fetchColumn();
+    $schedActiveCount = (int)$pdo->query("SELECT COUNT(*) FROM maintenance_schedules WHERE status IN ('terjadwal','berjalan','terlambat')")->fetchColumn();
+    $corridorStations = $pdo->query("
+        SELECT s.id, s.code, s.name, COUNT(d.id) AS device_count
+        FROM stations s
+        LEFT JOIN devices d ON d.station_id = s.id
+        WHERE s.code IN ('PLG','KPT','PBM','ME','LT','LLG')
+        GROUP BY s.id, s.code, s.name
+        ORDER BY FIELD(s.code, 'PLG','KPT','PBM','ME','LT','LLG')
+    ")->fetchAll();
+
     foreach ($navItems as $item) {
         $isActive = ($item['key'] === $activeNav);
         $cls = $isActive ? 'nav-item active' : 'nav-item';
         $href = e(url($item['href']));
         $icon = ui_icon($item['icon'], 'nav-icon');
         $label = e($item['label']);
-        echo "<a href=\"{$href}\" class=\"{$cls}\">{$icon}<span>{$label}</span></a>\n";
+        $badge = '';
+        if ($item['key'] === 'perangkat') {
+            $badge = '<span class="nav-badge">' . $devTotalCount . '</span>';
+        } elseif ($item['key'] === 'jadwal') {
+            $badge = '<span class="nav-badge">' . $schedActiveCount . '</span>';
+        }
+        echo "<a href=\"{$href}\" class=\"{$cls}\">{$icon}<span style=\"flex:1;\">{$label}</span>{$badge}</a>\n";
     }
+
+    echo '<div class="sidebar-divider" style="margin-top:16px;"></div>';
+    echo '<div class="sidebar-section-label">Koridor Divre III</div>';
+    echo '<div class="sidebar-corridor-list">';
+    foreach ($corridorStations as $cs) {
+        $stHref = e(url('pages/perangkat.php?stasiun=' . (int)$cs['id']));
+        $stCode = e($cs['code']);
+        $stName = e($cs['name']);
+        $stCnt = (int)$cs['device_count'];
+        echo "<a href=\"{$stHref}\" class=\"corridor-nav-item\">
+                <span class=\"corridor-dot\"></span>
+                <span class=\"corridor-code\">{$stCode}</span>
+                <span class=\"corridor-name\">{$stName}</span>
+                <span class=\"corridor-cnt\">{$stCnt}</span>
+              </a>";
+    }
+    echo '</div>';
 
     $userName = e($user['name']);
     $userJabatan = e($user['jabatan']);
@@ -157,7 +154,7 @@ HTML;
           </button>
           <form action="{$searchAction}" method="get" class="topbar-search">
             <span class="search-icon-wrap">{$searchIcon}</span>
-            <input type="text" name="q" value="{$currentSearch}" placeholder="Cari nomor tiket, judul, atau kata kunci..." autocomplete="off">
+            <input type="text" name="q" value="{$currentSearch}" placeholder="Cari kode aset, nama perangkat, atau stasiun..." autocomplete="off">
           </form>
         </div>
 

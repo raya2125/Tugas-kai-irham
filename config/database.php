@@ -85,11 +85,11 @@ function ensure_schema_initialized(PDO $pdo): void
 
     $check = $pdo->query("SHOW TABLES LIKE 'users'")->fetchColumn();
     if ($check) {
-        // Migrasi otomatis satu kali jika tabel devices / maintenance_schedules belum ada
+        // Migrasi otomatis jika station PLG belum ada
         $hasDevices = $pdo->query("SHOW TABLES LIKE 'devices'")->fetchColumn();
         $hasSched = $pdo->query("SHOW TABLES LIKE 'maintenance_schedules'")->fetchColumn();
-        $hasV2 = $pdo->query("SELECT id FROM categories WHERE slug = 'server-storage' LIMIT 1")->fetchColumn();
-        if ($hasDevices && $hasSched && $hasV2) {
+        $hasPlg = $pdo->query("SELECT id FROM stations WHERE code = 'PLG' LIMIT 1")->fetchColumn();
+        if ($hasDevices && $hasSched && $hasPlg) {
             return;
         }
     }

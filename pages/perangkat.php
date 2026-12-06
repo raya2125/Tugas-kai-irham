@@ -301,7 +301,7 @@ render_hero_banner(
                 <?php if ($canManage): ?>
                   <button type="button" class="btn-navy" style="padding:5px 10px;font-size:12px;" onclick="openUpdateCond(<?= (int)$idx ?>)">Update</button>
                 <?php else: ?>
-                  <a href="<?= e(url('pages/buat_tiket.php?device_id=' . (int)$d['id'])) ?>" class="btn-orange" style="padding:5px 10px;font-size:12px;">Laporkan</a>
+                  <a href="<?= e(url('pages/jadwal_pemeliharaan.php')) ?>" class="btn-outline" style="padding:5px 10px;font-size:12px;">Jadwal</a>
                 <?php endif; ?>
               </td>
             </tr>
@@ -325,9 +325,6 @@ render_hero_banner(
     <div id="ddBody" style="font-size:13.5px;line-height:1.7;color:#334155;"></div>
     <div class="form-actions-end">
       <button type="button" class="btn-outline" onclick="closeModal('deviceDetailModal')">Tutup</button>
-      <?php if ($user['role'] === 'pegawai'): ?>
-        <a id="ddReportLink" href="#" class="btn-orange">Ajukan Tiket Pemeliharaan</a>
-      <?php endif; ?>
     </div>
   </div>
 </div>

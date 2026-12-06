@@ -324,12 +324,12 @@ INSERT INTO `categories` (`id`, `slug`, `name`, `short_desc`, `full_desc`, `sla_
 (7, 'perangkat-lunak', 'Sistem & Aplikasi', 'Pembaruan OS, antivirus, dan aplikasi kerja.', 'Pemeliharaan perangkat lunak sistem informasi operasional, pembaruan patch keamanan sistem operasi, update antivirus korporat, dan optimasi aplikasi.', 'Respons <= 2 Jam | Selesai <= 1x24 Jam', '["Pembaruan patch keamanan OS pada PC loket & kantor","Pemeliharaan dan update definisi antivirus perusahaan","Pengecekan integrasi aplikasi sistem informasi operasional","Backup konfigurasi sistem dan pembersihan berkas log"]', 'plus-circle', '#0D9488', 7);
 
 INSERT INTO `stations` (`id`, `code`, `name`, `daop_divre`) VALUES
-(1, 'KPT', 'Stasiun Kertapati', 'PT KAI Divre III Palembang'),
-(2, 'PLB', 'Kantor Divre III Palembang', 'PT KAI Divre III Palembang'),
-(3, 'PBM', 'Stasiun Prabumulih', 'PT KAI Divre III Palembang'),
-(4, 'LT', 'Stasiun Lahat', 'PT KAI Divre III Palembang'),
-(5, 'ME', 'Stasiun Muara Enim', 'PT KAI Divre III Palembang'),
-(6, 'LLG', 'Stasiun Lubuklinggau', 'PT KAI Divre III Palembang'),
+(1, 'KPT', 'Kertapati', 'PT KAI Divre III Palembang'),
+(2, 'PLG', 'Kantor Divre III', 'PT KAI Divre III Palembang'),
+(3, 'PBM', 'Prabumulih', 'PT KAI Divre III Palembang'),
+(4, 'LT', 'Lahat', 'PT KAI Divre III Palembang'),
+(5, 'ME', 'Muara Enim', 'PT KAI Divre III Palembang'),
+(6, 'LLG', 'Lubuklinggau', 'PT KAI Divre III Palembang'),
 (7, 'TI', 'Stasiun Tebing Tinggi', 'PT KAI Divre III Palembang'),
 (8, 'KRM', 'Stasiun Kramasan', 'PT KAI Divre III Palembang'),
 (9, 'PAY', 'Stasiun Payakabung', 'PT KAI Divre III Palembang'),

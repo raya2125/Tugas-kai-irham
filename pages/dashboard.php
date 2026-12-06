@@ -3,757 +3,421 @@ require_once dirname(__DIR__) . '/includes/layout.php';
 
 $user = require_login();
 $pdo = db();
-$role = $user['role'];
+$canManage = in_array($user['role'], ['admin', 'teknisi'], true);
 
-// Ringkasan Monitoring Perangkat SI (untuk widget ringkas di Dashboard)
-$devSummary = $pdo->query("
+// 1. KPI Monitoring Perangkat SI
+$kpi = $pdo->query("
     SELECT
         COUNT(*) AS total,
         SUM(condition_status = 'normal') AS normal,
-        SUM(condition_status IN ('perlu_pemeliharaan', 'dalam_perbaikan')) AS perhatian,
-        SUM(condition_status = 'rusak') AS rusak
+        SUM(condition_status = 'perlu_pemeliharaan') AS perlu_cek,
+        SUM(condition_status IN ('dalam_perbaikan', 'rusak')) AS perbaikan_rusak
     FROM devices
-")->fetch() ?: ['total' => 0, 'normal' => 0, 'perhatian' => 0, 'rusak' => 0];
+")->fetch() ?: ['total' => 0, 'normal' => 0, 'perlu_cek' => 0, 'perbaikan_rusak' => 0];
+
+$totalDev = (int)$kpi['total'];
+$normalDev = (int)$kpi['normal'];
+$perluCek = (int)$kpi['perlu_cek'];
+$perbaikanRusak = (int)$kpi['perbaikan_rusak'];
+$readinessPct = $totalDev > 0 ? round(($normalDev / $totalDev) * 100) : 0;
+
+// 2. Distribusi & Kesiapan per Stasiun Koridor Divre III (PLG, KPT, PBM, ME, LT, LLG)
+$corridorStats = $pdo->query("
+    SELECT s.id, s.code, s.name,
+           COUNT(d.id) AS total_dev,
+           SUM(CASE WHEN d.condition_status = 'normal' THEN 1 ELSE 0 END) AS normal_dev,
+           SUM(CASE WHEN d.condition_status = 'perlu_pemeliharaan' THEN 1 ELSE 0 END) AS perlu_dev,
+           SUM(CASE WHEN d.condition_status IN ('dalam_perbaikan', 'rusak') THEN 1 ELSE 0 END) AS rusak_dev
+    FROM stations s
+    LEFT JOIN devices d ON d.station_id = s.id
+    WHERE s.code IN ('PLG','KPT','PBM','ME','LT','LLG')
+    GROUP BY s.id, s.code, s.name
+    ORDER BY FIELD(s.code, 'PLG','KPT','PBM','ME','LT','LLG')
+")->fetchAll();
+
+// Maksimum nilai Y untuk grafik batang per stasiun
+$maxBarVal = 4;
+foreach ($corridorStats as $cs) {
+    $m = max((int)$cs['normal_dev'], (int)$cs['perlu_dev'], (int)$cs['rusak_dev']);
+    if ($m > $maxBarVal) $maxBarVal = $m;
+}
+
+// 3. Tren 6 Bulan Pemeliharaan (dari maintenance_schedules + data historis)
+$trendRows = $pdo->query("
+    SELECT DATE_FORMAT(scheduled_date, '%Y-%m') AS ym,
+           COUNT(*) AS total_sched,
+           SUM(status = 'selesai') AS done_sched
+    FROM maintenance_schedules
+    GROUP BY DATE_FORMAT(scheduled_date, '%Y-%m')
+    ORDER BY ym ASC
+    LIMIT 6
+")->fetchAll();
+
+// 4. Prioritas Pemeliharaan (perangkat bermasalah / lewat jadwal)
+$priorityDevices = $pdo->query("
+    SELECT d.*, s.name AS station_name, s.code AS station_code, c.name AS category_name
+    FROM devices d
+    JOIN stations s ON s.id = d.station_id
+    JOIN categories c ON c.id = d.category_id
+    WHERE d.condition_status <> 'normal' OR (d.next_maintenance_at IS NOT NULL AND d.next_maintenance_at < CURDATE())
+    ORDER BY FIELD(d.condition_status, 'rusak', 'dalam_perbaikan', 'perlu_pemeliharaan', 'normal'), d.next_maintenance_at ASC
+    LIMIT 5
+")->fetchAll();
+
+// 5. Aktivitas Pemeliharaan Terbaru
+$recentSchedules = $pdo->query("
+    SELECT ms.*, d.asset_code, d.name AS device_name, s.name AS station_name,
+           COALESCE(u.name, 'Tim TI') AS tech_name
+    FROM maintenance_schedules ms
+    JOIN devices d ON d.id = ms.device_id
+    JOIN stations s ON s.id = d.station_id
+    LEFT JOIN users u ON u.id = ms.technician_id
+    ORDER BY ms.created_at DESC, ms.id DESC
+    LIMIT 5
+")->fetchAll();
+
+// Data dropdown untuk modal cepat + Input Pemeliharaan
+$allDevices = $pdo->query('SELECT d.id, d.asset_code, d.name, s.name AS station_name FROM devices d JOIN stations s ON s.id = d.station_id ORDER BY d.asset_code ASC')->fetchAll();
+$allTechs = $pdo->query("SELECT id, name FROM users WHERE role = 'teknisi' AND is_active = 1 ORDER BY name ASC")->fetchAll();
 
 render_layout_start('Dashboard', 'dashboard');
-
-if ($role === 'pegawai'):
-    // Ambil 7 kategori
-    $cats = $pdo->query('SELECT * FROM categories ORDER BY sort_order ASC')->fetchAll();
-
-    // Hitung statistik tiket milik pegawai ini
-    $cntStmt = $pdo->prepare("
-        SELECT
-            COUNT(*) AS total,
-            SUM(status = 'menunggu') AS menunggu,
-            SUM(status = 'diproses') AS diproses,
-            SUM(status = 'selesai') AS selesai
-        FROM tickets WHERE user_id = ?
-    ");
-    $cntStmt->execute([$user['id']]);
-    $counts = $cntStmt->fetch() ?: ['total' => 0, 'menunggu' => 0, 'diproses' => 0, 'selesai' => 0];
-
-    $statusFilter = $_GET['status'] ?? 'semua';
-    $whereSql = 't.user_id = ?';
-    $params = [$user['id']];
-    if (in_array($statusFilter, ['menunggu', 'diproses', 'selesai'], true)) {
-        $whereSql .= ' AND t.status = ?';
-        $params[] = $statusFilter;
-    }
-
-    $ticketStmt = $pdo->prepare("
-        SELECT t.*, c.name AS category_name, c.icon_key AS category_icon
-        FROM tickets t
-        JOIN categories c ON c.id = t.category_id
-        WHERE {$whereSql}
-        ORDER BY t.created_at DESC
-        LIMIT 5
-    ");
-    $ticketStmt->execute($params);
-    $myTickets = $ticketStmt->fetchAll();
-
-    // Pengumuman terbaru (2 item)
-    $anns = $pdo->query('SELECT * FROM announcements ORDER BY is_latest DESC, announcement_date DESC LIMIT 2')->fetchAll();
-
-    render_hero_banner(
-        'Halo, ' . $user['name'] . '!',
-        'Pantau dan ajukan pemeliharaan perangkat sistem informasi di lingkungan PT KAI Divre III Palembang.',
-        true
-    );
+render_hero_banner(
+    'Monitoring Pemeliharaan Perangkat',
+    'Pantau kondisi kesiapan operasional, distribusi stasiun, dan jadwal pemeliharaan perangkat sistem informasi PT KAI Divre III Palembang.',
+    true
+);
 ?>
-    <!-- Laporkan Pemeliharaan atau Kendala Perangkat -->
-    <section class="card">
-      <div class="card-head">
-        <div class="card-head-left">
-          <span class="head-icon-box blue-soft"><?= ui_icon('shield-check', 'icon-md') ?></span>
-          <div>
-            <h2 class="card-title">Ajukan Pemeliharaan atau Perbaikan Perangkat</h2>
-            <p class="card-sub">Pilih kategori perangkat sistem informasi untuk membuat tiket pemeliharaan baru</p>
-          </div>
-        </div>
-      </div>
 
-      <div class="cat-quick-grid">
-        <?php foreach ($cats as $cat): ?>
-          <a href="<?= e(url('pages/buat_tiket.php?kategori=' . urlencode($cat['slug']))) ?>" class="cat-quick-card">
-            <div class="cat-quick-top">
-              <span class="cat-icon-pill cat-theme-<?= e($cat['icon_key']) ?>">
-                <?= ui_icon($cat['icon_key'], 'icon-sm') ?>
-              </span>
-              <span class="cat-chevron"><?= ui_icon('chevron-right', 'icon-xs') ?></span>
+<div class="section-header-bar">
+  <div>
+    <h2>Ringkasan Kondisi Perangkat Sistem Informasi</h2>
+    <p>Data monitoring real-time aset TI di lintas stasiun PT KAI Divre III Palembang.</p>
+  </div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;">
+    <a href="<?= e(url('pages/laporan.php')) ?>" class="btn-outline">
+      <?= ui_icon('pdf', 'icon-sm') ?>
+      <span>Rekap Laporan</span>
+    </a>
+    <?php if ($canManage): ?>
+      <button type="button" class="btn-orange" onclick="openModal('quickMaintModal')">
+        <?= ui_icon('plus', 'icon-sm') ?>
+        <span>Input Pemeliharaan</span>
+      </button>
+    <?php else: ?>
+      <a href="<?= e(url('pages/jadwal_pemeliharaan.php')) ?>" class="btn-orange">Lihat Jadwal</a>
+    <?php endif; ?>
+  </div>
+</div>
+
+<!-- 4 KPI Cards (Sesuai Layout Screenshot Referensi) -->
+<div class="kpi-grid-4">
+  <div class="kpi-card">
+    <div>
+      <div class="kpi-label">Total Perangkat</div>
+      <div class="kpi-value"><?= $totalDev ?></div>
+      <div class="kpi-foot">Tersebar di <?= count($corridorStats) ?> lokasi Divre III</div>
+    </div>
+    <span class="kpi-icon-right"><?= ui_icon('monitor', 'icon-md') ?></span>
+  </div>
+  <div class="kpi-card">
+    <div>
+      <div class="kpi-label">Kondisi Normal</div>
+      <div class="kpi-value"><?= $normalDev ?><span class="kpi-pct-badge"><?= $readinessPct ?>%</span></div>
+      <div class="kpi-foot">Tingkat kesiapan operasional</div>
+    </div>
+    <span class="kpi-icon-right green"><?= ui_icon('check-circle', 'icon-md') ?></span>
+  </div>
+  <div class="kpi-card highlight-orange">
+    <div>
+      <div class="kpi-label orange">Perlu Pemeliharaan</div>
+      <div class="kpi-value" style="color:#EA580C;"><?= $perluCek ?></div>
+      <div class="kpi-foot">Mendekati atau lewat jadwal</div>
+    </div>
+    <span class="kpi-icon-right orange"><?= ui_icon('clock', 'icon-md') ?></span>
+  </div>
+  <div class="kpi-card">
+    <div>
+      <div class="kpi-label" style="color:#DC2626;">Perbaikan atau Rusak</div>
+      <div class="kpi-value" style="color:#DC2626;"><?= $perbaikanRusak ?></div>
+      <div class="kpi-foot">Memerlukan penanganan teknisi</div>
+    </div>
+    <span class="kpi-icon-right" style="color:#DC2626;"><?= ui_icon('wrench', 'icon-md') ?></span>
+  </div>
+</div>
+
+<!-- Middle 2-Column Row: Distribusi per Stasiun & Kesiapan Lintas Koridor -->
+<div class="mon-grid-main">
+  <!-- Distribusi Perangkat per Stasiun -->
+  <section class="card">
+    <div class="card-head">
+      <div>
+        <h2 class="card-title">Distribusi Perangkat per Stasiun</h2>
+        <p class="card-sub">Kondisi operasional aset sistem informasi lintas Divre III</p>
+      </div>
+      <div class="seg-toggle">
+        <button type="button" class="seg-btn active" id="btnViewStation" onclick="switchChartView('station')">Per stasiun</button>
+        <button type="button" class="seg-btn" id="btnViewTrend" onclick="switchChartView('trend')">Tren 6 bulan</button>
+      </div>
+    </div>
+
+    <!-- View 1: Grouped Bar Chart Per Stasiun (PLG, KPT, PBM, ME, LT, LLG) -->
+    <div id="chartStationView">
+      <svg viewBox="0 0 600 220" width="100%" height="220" role="img" aria-label="Grafik Distribusi Perangkat per Stasiun">
+        <?php
+        $plotLeft = 36;
+        $plotRight = 584;
+        $plotTop = 16;
+        $plotBottom = 186;
+        $plotH = $plotBottom - $plotTop;
+        for ($tick = 0; $tick <= $maxBarVal; $tick++):
+            $y = $plotBottom - ($tick / $maxBarVal) * $plotH;
+        ?>
+          <line x1="<?= $plotLeft ?>" y1="<?= $y ?>" x2="<?= $plotRight ?>" y2="<?= $y ?>" stroke="#EEF2F7" stroke-width="1"/>
+          <text x="16" y="<?= $y + 4 ?>" font-size="11" fill="#94A3B8" font-family="Plus Jakarta Sans, sans-serif"><?= $tick ?></text>
+        <?php endfor; ?>
+
+        <?php
+        $groupCount = max(1, count($corridorStats));
+        $groupW = ($plotRight - $plotLeft) / $groupCount;
+        foreach ($corridorStats as $i => $cs):
+            $cx = $plotLeft + $i * $groupW + $groupW / 2;
+            $bars = [
+                ['val' => (int)$cs['normal_dev'], 'color' => '#0D2456'],
+                ['val' => (int)$cs['perlu_dev'], 'color' => '#EA580C'],
+                ['val' => (int)$cs['rusak_dev'], 'color' => '#EF4444'],
+            ];
+            $bw = 14;
+            $gap = 4;
+            $startX = $cx - (($bw * 3 + $gap * 2) / 2);
+            foreach ($bars as $bi => $b):
+                $bh = ($b['val'] / $maxBarVal) * $plotH;
+                $bx = $startX + $bi * ($bw + $gap);
+                $by = $plotBottom - $bh;
+        ?>
+          <rect x="<?= $bx ?>" y="<?= $by ?>" width="<?= $bw ?>" height="<?= max(0, $bh) ?>" rx="4" fill="<?= $b['color'] ?>">
+            <title><?= e($cs['name']) ?>: <?= $b['val'] ?></title>
+          </rect>
+        <?php endforeach; ?>
+          <text x="<?= $cx ?>" y="206" text-anchor="middle" font-size="11.5" font-weight="700" fill="#64748B" font-family="Plus Jakarta Sans, sans-serif"><?= e($cs['code']) ?></text>
+        <?php endforeach; ?>
+      </svg>
+
+      <div class="chart-legend-row">
+        <span class="chart-legend-item"><span class="summary-dot" style="background:#0D2456;"></span> Normal</span>
+        <span class="chart-legend-item"><span class="summary-dot" style="background:#EA580C;"></span> Perlu cek</span>
+        <span class="chart-legend-item"><span class="summary-dot" style="background:#EF4444;"></span> Perbaikan / rusak</span>
+      </div>
+    </div>
+
+    <!-- View 2: Tren Pemeliharaan -->
+    <div id="chartTrendView" style="display:none;">
+      <?php if (empty($trendRows)): ?>
+        <div class="mon-empty-box"><strong>Belum ada data tren bulanan</strong></div>
+      <?php else: ?>
+        <div style="display:flex;flex-direction:column;gap:14px;padding:12px 0;">
+          <?php foreach ($trendRows as $tr):
+              $tot = max(1, (int)$tr['total_sched']);
+              $done = (int)$tr['done_sched'];
+              $pctDone = round(($done / $tot) * 100);
+          ?>
+            <div>
+              <div class="status-bar-top">
+                <span class="status-bar-name"><?= e($tr['ym']) ?></span>
+                <span class="status-bar-metrics">
+                  <span class="status-bar-pct"><?= $done ?>/<?= (int)$tr['total_sched'] ?> selesai</span>
+                  <span class="status-bar-cnt"><?= $pctDone ?>%</span>
+                </span>
+              </div>
+              <div class="progress-track"><div class="progress-fill blue" style="width:<?= $pctDone ?>%;"></div></div>
             </div>
-            <div class="cat-quick-name"><?= e($cat['name']) ?></div>
-            <div class="cat-quick-desc"><?= e($cat['short_desc']) ?></div>
-          </a>
+          <?php endforeach; ?>
+        </div>
+      <?php endif; ?>
+    </div>
+  </section>
+
+  <!-- Kesiapan Lintas Koridor -->
+  <section class="card">
+    <div class="card-head" style="margin-bottom:14px;">
+      <div>
+        <h2 class="card-title">Kesiapan Lintas Koridor</h2>
+        <p class="card-sub">Rasio unit normal per stasiun</p>
+      </div>
+    </div>
+
+    <div class="corridor-readiness-list">
+      <?php foreach ($corridorStats as $cs):
+          $tot = (int)$cs['total_dev'];
+          $norm = (int)$cs['normal_dev'];
+          $pct = $tot > 0 ? round(($norm / $tot) * 100) : 0;
+          $barColor = $pct >= 75 ? 'green' : ($pct >= 40 ? 'blue' : 'orange');
+      ?>
+        <a href="<?= e(url('pages/perangkat.php?stasiun=' . (int)$cs['id'])) ?>" class="corridor-readiness-row">
+          <div class="corridor-readiness-top">
+            <span class="corridor-pill-left">
+              <span class="station-code-badge"><?= e($cs['code']) ?></span>
+              <span><?= e($cs['name']) ?></span>
+            </span>
+            <span style="font-size:12.5px;font-weight:700;color:#475569;"><?= $norm ?>/<?= $tot ?></span>
+          </div>
+          <div class="progress-track" style="height:7px;">
+            <div class="progress-fill <?= $barColor ?>" style="width:<?= $pct ?>%;"></div>
+          </div>
+        </a>
+      <?php endforeach; ?>
+    </div>
+  </section>
+</div>
+
+<!-- Bottom 2-Column Row: Prioritas Pemeliharaan & Aktivitas Pemeliharaan Terbaru -->
+<div class="mon-grid-bottom">
+  <!-- Prioritas Pemeliharaan -->
+  <section class="card">
+    <div class="card-head">
+      <div>
+        <h2 class="card-title">Prioritas Pemeliharaan</h2>
+        <p class="card-sub">Perangkat bermasalah atau melewati jadwal</p>
+      </div>
+      <a href="<?= e(url('pages/perangkat.php')) ?>" class="link-more">Lihat inventaris <?= ui_icon('chevron-right', 'icon-xs') ?></a>
+    </div>
+
+    <?php if (empty($priorityDevices)): ?>
+      <div class="mon-empty-box">
+        <strong>Tidak ada perangkat bermasalah</strong>
+        <span>Seluruh perangkat sistem informasi dalam kondisi normal dan sesuai jadwal.</span>
+      </div>
+    <?php else: ?>
+      <div>
+        <?php foreach ($priorityDevices as $pd):
+            $pillCls = $pd['condition_status'] === 'rusak' ? 'pill-red'
+                : ($pd['condition_status'] === 'dalam_perbaikan' ? 'pill-blue' : 'pill-orange');
+            $condTxt = str_replace('_', ' ', ucfirst($pd['condition_status']));
+        ?>
+          <div class="mon-list-item">
+            <div>
+              <div class="ticket-title-bold"><?= e($pd['name']) ?></div>
+              <div class="ticket-sub-meta"><?= e($pd['asset_code']) ?> &bull; <?= e($pd['station_name']) ?> &bull; Jadwal: <?= e(format_indo_date($pd['next_maintenance_at'], 'short')) ?></div>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
+              <span class="pill-badge <?= $pillCls ?>"><?= e($condTxt) ?></span>
+              <a href="<?= e(url('pages/perangkat.php?q=' . urlencode($pd['asset_code']))) ?>" class="btn-outline" style="padding:4px 9px;font-size:11.5px;">Cek</a>
+            </div>
+          </div>
         <?php endforeach; ?>
       </div>
-    </section>
+    <?php endif; ?>
+  </section>
 
-    <!-- 2-Column Lower Grid -->
-    <div class="dash-two-col">
-      <!-- Left Column -->
+  <!-- Aktivitas Pemeliharaan Terbaru -->
+  <section class="card">
+    <div class="card-head">
       <div>
-        <section class="card">
-          <div class="card-head">
-            <div class="card-head-left">
-              <span class="head-icon-box blue-soft"><?= ui_icon('doc', 'icon-md') ?></span>
-              <div>
-                <h2 class="card-title">Tiket Saya</h2>
-                <p class="card-sub">Pantau perkembangan laporan Anda</p>
-              </div>
-            </div>
-            <a href="<?= e(url('pages/tiket_saya.php')) ?>" class="link-more">Lihat Semua <?= ui_icon('chevron-right', 'icon-xs') ?></a>
-          </div>
-
-          <div class="filter-tabs">
-            <a href="<?= e(url('pages/dashboard.php?status=semua')) ?>" class="filter-tab <?= $statusFilter === 'semua' ? 'active' : '' ?>">
-              Semua <span class="tab-count blue"><?= (int)$counts['total'] ?></span>
-            </a>
-            <a href="<?= e(url('pages/dashboard.php?status=menunggu')) ?>" class="filter-tab <?= $statusFilter === 'menunggu' ? 'active' : '' ?>">
-              Terbuka <span class="tab-count blue"><?= (int)$counts['menunggu'] ?></span>
-            </a>
-            <a href="<?= e(url('pages/dashboard.php?status=diproses')) ?>" class="filter-tab <?= $statusFilter === 'diproses' ? 'active' : '' ?>">
-              Diproses <span class="tab-count orange"><?= (int)$counts['diproses'] ?></span>
-            </a>
-            <a href="<?= e(url('pages/dashboard.php?status=selesai')) ?>" class="filter-tab <?= $statusFilter === 'selesai' ? 'active' : '' ?>">
-              Selesai <span class="tab-count green"><?= (int)$counts['selesai'] ?></span>
-            </a>
-          </div>
-
-          <div class="table-wrap">
-            <table class="sigap-table">
-              <thead>
-                <tr>
-                  <th>No. Tiket</th>
-                  <th>Judul</th>
-                  <th>Kategori</th>
-                  <th>Status</th>
-                  <th>Tanggal</th>
-                </tr>
-              </thead>
-              <tbody>
-                <?php if (empty($myTickets)): ?>
-                  <tr><td colspan="5" style="text-align:center;color:#64748B;padding:24px;">Belum ada tiket pada kategori status ini.</td></tr>
-                <?php else: ?>
-                  <?php foreach ($myTickets as $tk): ?>
-                    <tr onclick="window.location='<?= e(url('pages/tiket_detail.php?id=' . (int)$tk['id'])) ?>'">
-                      <td><span class="ticket-num-bold"><?= e(truncate_text($tk['ticket_number'], 18)) ?></span></td>
-                      <td><span class="ticket-title-bold"><?= e(truncate_text($tk['title'], 28)) ?></span></td>
-                      <td>
-                        <span class="cat-inline">
-                          <?= ui_icon($tk['category_icon'], 'icon-xs') ?>
-                          <span><?= e(truncate_text($tk['category_name'], 16)) ?></span>
-                        </span>
-                      </td>
-                      <td>
-                        <span class="status-dot-label <?= e(status_css_class($tk['status'])) ?>">
-                          <span class="dot"></span>
-                          <span><?= e(status_display_label($tk['status'], 'pegawai', true)) ?></span>
-                        </span>
-                      </td>
-                      <td><span class="date-inline"><?= e(format_indo_date($tk['created_at'], 'short_time')) ?></span></td>
-                    </tr>
-                  <?php endforeach; ?>
-                <?php endif; ?>
-              </tbody>
-            </table>
-          </div>
-        </section>
-
-        <!-- Pengumuman Terbaru -->
-        <section class="card">
-          <div class="card-head">
-            <div class="card-head-left">
-              <span class="head-icon-box navy"><?= ui_icon('megaphone', 'icon-md') ?></span>
-              <div>
-                <h2 class="card-title">Pengumuman Terbaru</h2>
-              </div>
-            </div>
-            <a href="<?= e(url('pages/pengumuman.php')) ?>" class="link-more">Lihat Semua <?= ui_icon('chevron-right', 'icon-xs') ?></a>
-          </div>
-
-          <div class="mini-ann-list">
-            <?php foreach ($anns as $ann):
-                $dotColor = $ann['type'] === 'Pemeliharaan' ? 'red' : ($ann['type'] === 'Layanan' ? 'green' : 'blue');
-                $tagText = ((int)$ann['is_latest'] === 1) ? 'Hari ini' : $ann['type'];
-            ?>
-              <a href="<?= e(url('pages/pengumuman.php')) ?>" class="mini-ann-item">
-                <span class="mini-ann-dot <?= $dotColor ?>"></span>
-                <div>
-                  <div class="mini-ann-title-row">
-                    <span class="mini-ann-title"><?= e($ann['title']) ?></span>
-                    <span class="mini-ann-tag"><?= e($tagText) ?></span>
-                  </div>
-                  <p class="mini-ann-desc"><?= e(truncate_text($ann['content'], 115)) ?></p>
-                </div>
-              </a>
-            <?php endforeach; ?>
-          </div>
-        </section>
+        <h2 class="card-title">Aktivitas Pemeliharaan Terbaru</h2>
+        <p class="card-sub">Jadwal dan realisasi pemeliharaan terkini</p>
       </div>
-
-      <!-- Right Column -->
-      <div>
-        <section class="card">
-          <div class="card-head">
-            <div class="card-head-left">
-              <span class="head-icon-box blue-soft"><?= ui_icon('lightbulb', 'icon-md') ?></span>
-              <div>
-                <h2 class="card-title">Butuh Bantuan Cepat?</h2>
-                <p class="card-sub">Solusi untuk kendala TI yang sering terjadi.</p>
-              </div>
-            </div>
-          </div>
-
-          <div class="quick-help-list">
-            <a href="<?= e(url('pages/panduan.php?kategori=perangkat-komputer')) ?>" class="quick-help-item">
-              <span class="quick-help-left"><span class="qh-icon"><?= ui_icon('monitor', 'icon-sm') ?></span> Pemeliharaan PC &amp; Monitor</span>
-              <span class="cat-chevron"><?= ui_icon('chevron-right', 'icon-xs') ?></span>
-            </a>
-            <a href="<?= e(url('pages/panduan.php?kategori=jaringan-lan')) ?>" class="quick-help-item">
-              <span class="quick-help-left"><span class="qh-icon"><?= ui_icon('network', 'icon-sm') ?></span> Inspeksi Jaringan &amp; Switch</span>
-              <span class="cat-chevron"><?= ui_icon('chevron-right', 'icon-xs') ?></span>
-            </a>
-            <a href="<?= e(url('pages/panduan.php?kategori=printer-scanner')) ?>" class="quick-help-item">
-              <span class="quick-help-left"><span class="qh-icon"><?= ui_icon('printer', 'icon-sm') ?></span> Printer &amp; Boarding Gate</span>
-              <span class="cat-chevron"><?= ui_icon('chevron-right', 'icon-xs') ?></span>
-            </a>
-            <a href="<?= e(url('pages/panduan.php?kategori=ups-kelistrikan')) ?>" class="quick-help-item">
-              <span class="quick-help-left"><span class="qh-icon"><?= ui_icon('clock', 'icon-sm') ?></span> UPS &amp; Daya Perangkat TI</span>
-              <span class="cat-chevron"><?= ui_icon('chevron-right', 'icon-xs') ?></span>
-            </a>
-          </div>
-        </section>
-
-        <section class="card">
-          <div class="card-head" style="margin-bottom: 14px;">
-            <div class="card-head-left">
-              <span class="head-icon-box gray-soft"><?= ui_icon('headset', 'icon-md') ?></span>
-              <div>
-                <h2 class="card-title">Butuh Dukungan Teknis?</h2>
-                <p class="card-sub">Unit Sistem Informasi PT KAI Divre III Palembang siap membantu.</p>
-              </div>
-            </div>
-          </div>
-          <button type="button" class="btn-navy btn-block" onclick="openModal('contactItModal')">
-            <?= ui_icon('chat', 'icon-sm') ?>
-            <span>Hubungi Tim TI Divre III</span>
-          </button>
-          <p class="service-hours-note">Jam Layanan: Senin - Jumat, 08.00 - 17.00 WIB</p>
-        </section>
-      </div>
+      <a href="<?= e(url('pages/jadwal_pemeliharaan.php')) ?>" class="link-more">Kelola jadwal <?= ui_icon('chevron-right', 'icon-xs') ?></a>
     </div>
 
-    <!-- Modal Hubungi Tim TI Divre III -->
-    <div class="modal-backdrop" id="contactItModal">
-      <div class="modal-card">
-        <div class="modal-head">
-          <h3 style="margin:0;font-size:17px;">Hubungi Unit Sistem Informasi Divre III</h3>
-          <button type="button" class="modal-close" onclick="closeModal('contactItModal')">&times;</button>
+    <?php if (empty($recentSchedules)): ?>
+      <div class="mon-empty-box">
+        <strong>Belum ada aktivitas tercatat</strong>
+        <span>Riwayat pemeliharaan perangkat terbaru akan tampil di sini.</span>
+      </div>
+    <?php else: ?>
+      <div>
+        <?php foreach ($recentSchedules as $rs):
+            $sPill = $rs['status'] === 'selesai' ? 'pill-green'
+                : ($rs['status'] === 'berjalan' ? 'pill-orange'
+                : ($rs['status'] === 'terlambat' ? 'pill-red' : 'pill-blue'));
+        ?>
+          <div class="mon-list-item">
+            <div>
+              <div class="ticket-title-bold"><?= e($rs['device_name']) ?></div>
+              <div class="ticket-sub-meta">
+                <?= e($rs['schedule_code']) ?> &bull; <?= e(ucfirst($rs['maintenance_type'])) ?> &bull; <?= e($rs['station_name']) ?> &bull; <?= e(format_indo_date($rs['scheduled_date'], 'short')) ?>
+              </div>
+            </div>
+            <span class="pill-badge <?= $sPill ?>"><?= e(ucfirst($rs['status'])) ?></span>
+          </div>
+        <?php endforeach; ?>
+      </div>
+    <?php endif; ?>
+  </section>
+</div>
+
+<?php if ($canManage): ?>
+<!-- Modal Input Pemeliharaan Cepat (dari tombol + Input Pemeliharaan) -->
+<div class="modal-backdrop" id="quickMaintModal">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h3 style="margin:0;font-size:17px;">Input Jadwal Pemeliharaan Perangkat</h3>
+      <button type="button" class="modal-close" onclick="closeModal('quickMaintModal')">&times;</button>
+    </div>
+    <form method="post" action="<?= e(url('pages/jadwal_pemeliharaan.php')) ?>">
+      <?= csrf_field() ?>
+      <input type="hidden" name="action" value="create">
+      <div class="form-group">
+        <label class="form-label">Perangkat Sistem Informasi</label>
+        <select name="device_id" class="form-control" required>
+          <option value="">-- Pilih Perangkat --</option>
+          <?php foreach ($allDevices as $ad): ?>
+            <option value="<?= (int)$ad['id'] ?>"><?= e($ad['asset_code']) ?> &mdash; <?= e($ad['name']) ?> (<?= e($ad['station_name']) ?>)</option>
+          <?php endforeach; ?>
+        </select>
+      </div>
+      <div class="form-grid-2">
+        <div class="form-group">
+          <label class="form-label">Jenis Pemeliharaan</label>
+          <select name="maintenance_type" class="form-control">
+            <option value="preventif">Preventif (Berkala)</option>
+            <option value="korektif">Korektif (Perbaikan)</option>
+            <option value="inspeksi">Inspeksi Rutin</option>
+          </select>
         </div>
-        <p style="font-size:13.5px;color:#475569;line-height:1.6;margin:0 0 14px;">
-          Untuk pencatatan riwayat pemeliharaan perangkat sistem informasi yang terukur, disarankan membuat tiket pemeliharaan atau menghubungi saluran resmi berikut:
-        </p>
-        <div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:12px;padding:14px 16px;font-size:13.5px;line-height:1.8;">
-          <div><strong>Unit Sistem Informasi:</strong> PT KAI (Persero) Divre III Palembang</div>
-          <div><strong>Telepon / Ext.:</strong> Ext. 4110 / (0711) 512000</div>
-          <div><strong>Email Resmi:</strong> it-divre3@kai.id</div>
-          <div><strong>Jam Operasional:</strong> Senin - Jumat, 08.00 - 17.00 WIB</div>
-        </div>
-        <div class="form-actions-end">
-          <button type="button" class="btn-outline" onclick="closeModal('contactItModal')">Tutup</button>
-          <a href="<?= e(url('pages/buat_tiket.php')) ?>" class="btn-orange">+ Buat Tiket Sekarang</a>
+        <div class="form-group">
+          <label class="form-label">Tanggal Pelaksanaan</label>
+          <input type="date" name="scheduled_date" class="form-control" value="<?= e(date('Y-m-d')) ?>" required>
         </div>
       </div>
-    </div>
+      <div class="form-group">
+        <label class="form-label">Teknisi Pelaksana</label>
+        <select name="technician_id" class="form-control">
+          <?php foreach ($allTechs as $t): ?>
+            <option value="<?= (int)$t['id'] ?>"><?= e($t['name']) ?></option>
+          <?php endforeach; ?>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Catatan / Checklist Pekerjaan</label>
+        <textarea name="checklist_notes" rows="3" class="form-control" placeholder="Tuliskan detail tindakan pemeliharaan yang dilakukan..." required></textarea>
+      </div>
+      <div class="form-actions-end">
+        <button type="button" class="btn-outline" onclick="closeModal('quickMaintModal')">Batal</button>
+        <button type="submit" class="btn-orange">Simpan Pemeliharaan</button>
+      </div>
+    </form>
+  </div>
+</div>
+<?php endif; ?>
 
-<?php elseif ($role === 'teknisi'):
-    // Tiket yang menjadi tanggung jawab teknisi (utama atau pendamping via Import Tiket)
-    $baseCond = '(t.technician_id = ? OR EXISTS (SELECT 1 FROM ticket_technicians tt WHERE tt.ticket_id = t.id AND tt.technician_id = ?))';
-    $cntStmt = $pdo->prepare("
-        SELECT
-            COUNT(*) AS total,
-            SUM(t.status = 'menunggu') AS menunggu,
-            SUM(t.status = 'diproses') AS diproses,
-            SUM(t.status = 'selesai') AS selesai
-        FROM tickets t
-        WHERE {$baseCond}
-    ");
-    $cntStmt->execute([$user['id'], $user['id']]);
-    $counts = $cntStmt->fetch() ?: ['total' => 0, 'menunggu' => 0, 'diproses' => 0, 'selesai' => 0];
-
-    $statusFilter = $_GET['status'] ?? 'semua';
-    $whereSql = $baseCond;
-    $params = [$user['id'], $user['id']];
-    if (in_array($statusFilter, ['menunggu', 'diproses', 'selesai'], true)) {
-        $whereSql .= ' AND t.status = ?';
-        $params[] = $statusFilter;
+<script>
+  function switchChartView(view) {
+    const stView = document.getElementById('chartStationView');
+    const trView = document.getElementById('chartTrendView');
+    const bSt = document.getElementById('btnViewStation');
+    const bTr = document.getElementById('btnViewTrend');
+    if (view === 'trend') {
+      stView.style.display = 'none';
+      trView.style.display = 'block';
+      bSt.classList.remove('active');
+      bTr.classList.add('active');
+    } else {
+      stView.style.display = 'block';
+      trView.style.display = 'none';
+      bTr.classList.remove('active');
+      bSt.classList.add('active');
     }
+  }
+</script>
 
-    $queueStmt = $pdo->prepare("
-        SELECT t.*, c.name AS category_name, u.name AS reporter_name,
-               CASE WHEN t.technician_id = ? THEN 'Teknisi utama' ELSE 'Teknisi pendamping' END AS tech_role_label
-        FROM tickets t
-        JOIN categories c ON c.id = t.category_id
-        JOIN users u ON u.id = t.user_id
-        WHERE {$whereSql}
-        ORDER BY FIELD(t.status, 'menunggu', 'diproses', 'selesai'), t.created_at DESC
-        LIMIT 8
-    ");
-    $queueStmt->execute(array_merge([$user['id']], $params));
-    $queueTickets = $queueStmt->fetchAll();
-
-    render_hero_banner(
-        'Halo, ' . $user['name'] . '!',
-        'Pantau, tangani, dan selesaikan pemeliharaan perangkat sistem informasi PT KAI Divre III Palembang.',
-        true
-    );
-?>
-    <div class="section-header-bar">
-      <div>
-        <h2>Penanganan Tiket</h2>
-        <p>Kelola tiket yang menjadi tanggung jawab Anda.</p>
-      </div>
-      <div style="display:flex;gap:10px;flex-wrap:wrap;">
-        <a href="<?= e(url('pages/daftar_tiket.php')) ?>" class="btn-outline">
-          <?= ui_icon('list', 'icon-sm') ?>
-          <span>Lihat Semua</span>
-        </a>
-        <a href="<?= e(url('pages/import_tiket.php')) ?>" class="btn-navy">
-          <?= ui_icon('import', 'icon-sm') ?>
-          <span>Import Tiket</span>
-        </a>
-      </div>
-    </div>
-
-    <div class="kpi-grid-4">
-      <div class="kpi-card">
-        <div>
-          <div class="kpi-label">Total Penanganan</div>
-          <div class="kpi-value"><?= (int)$counts['total'] ?></div>
-          <div class="kpi-foot">Tiket yang menjadi tanggung jawab Anda.</div>
-        </div>
-        <span class="kpi-icon-right"><?= ui_icon('doc', 'icon-md') ?></span>
-      </div>
-      <div class="kpi-card highlight-orange">
-        <div>
-          <div class="kpi-label orange">Menunggu</div>
-          <div class="kpi-value blue"><?= (int)$counts['menunggu'] ?></div>
-          <div class="kpi-foot">Tiket yang belum ditangani.</div>
-        </div>
-        <span class="kpi-icon-right blue"><?= ui_icon('clock', 'icon-md') ?></span>
-      </div>
-      <div class="kpi-card">
-        <div>
-          <div class="kpi-label orange">Diproses</div>
-          <div class="kpi-value blue"><?= (int)$counts['diproses'] ?></div>
-          <div class="kpi-foot">Tiket yang sedang Anda tangani.</div>
-        </div>
-        <span class="kpi-icon-right orange"><?= ui_icon('wrench', 'icon-md') ?></span>
-      </div>
-      <div class="kpi-card">
-        <div>
-          <div class="kpi-label" style="color:#16A34A;">Selesai</div>
-          <div class="kpi-value green"><?= (int)$counts['selesai'] ?></div>
-          <div class="kpi-foot">Tiket yang telah selesai ditangani.</div>
-        </div>
-        <span class="kpi-icon-right green"><?= ui_icon('check-circle', 'icon-md') ?></span>
-      </div>
-    </div>
-
-    <div class="dash-two-col">
-      <!-- Antrian Penanganan -->
-      <section class="card">
-        <div class="card-head">
-          <div>
-            <h2 class="card-title">Antrian Penanganan</h2>
-            <p class="card-sub">Tiket yang perlu ditangani oleh Anda.</p>
-          </div>
-          <a href="<?= e(url('pages/daftar_tiket.php')) ?>" class="link-more">Lihat Semua <?= ui_icon('chevron-right', 'icon-xs') ?></a>
-        </div>
-
-        <div class="filter-tabs">
-          <a href="<?= e(url('pages/dashboard.php?status=semua')) ?>" class="filter-tab <?= $statusFilter === 'semua' ? 'active' : '' ?>">
-            Semua <span class="tab-count blue"><?= (int)$counts['total'] ?></span>
-          </a>
-          <a href="<?= e(url('pages/dashboard.php?status=menunggu')) ?>" class="filter-tab <?= $statusFilter === 'menunggu' ? 'active' : '' ?>">
-            Menunggu <span class="tab-count blue"><?= (int)$counts['menunggu'] ?></span>
-          </a>
-          <a href="<?= e(url('pages/dashboard.php?status=diproses')) ?>" class="filter-tab <?= $statusFilter === 'diproses' ? 'active' : '' ?>">
-            Diproses <span class="tab-count orange"><?= (int)$counts['diproses'] ?></span>
-          </a>
-          <a href="<?= e(url('pages/dashboard.php?status=selesai')) ?>" class="filter-tab <?= $statusFilter === 'selesai' ? 'active' : '' ?>">
-            Selesai <span class="tab-count green"><?= (int)$counts['selesai'] ?></span>
-          </a>
-        </div>
-
-        <div class="table-wrap">
-          <table class="sigap-table">
-            <thead>
-              <tr>
-                <th>NO. TIKET</th>
-                <th>PERMASALAHAN</th>
-                <th>PELAPOR</th>
-                <th>STATUS</th>
-                <th>TANGGAL</th>
-              </tr>
-            </thead>
-            <tbody>
-              <?php if (empty($queueTickets)): ?>
-                <tr><td colspan="5" style="text-align:center;color:#64748B;padding:24px;">Tidak ada tiket pada status ini.</td></tr>
-              <?php else: ?>
-                <?php foreach ($queueTickets as $tk): ?>
-                  <tr onclick="window.location='<?= e(url('pages/tiket_detail.php?id=' . (int)$tk['id'])) ?>'">
-                    <td>
-                      <div class="ticket-num-bold"><?= e(truncate_text($tk['ticket_number'], 18)) ?></div>
-                      <div class="ticket-sub-role"><?= e($tk['tech_role_label']) ?></div>
-                    </td>
-                    <td>
-                      <div class="ticket-title-bold"><?= e(truncate_text($tk['title'], 28)) ?></div>
-                      <div class="ticket-sub-meta"><?= e($tk['category_name']) ?> &bull; <?= e(format_indo_date($tk['created_at'], 'short_time')) ?></div>
-                    </td>
-                    <td><?= e($tk['reporter_name']) ?></td>
-                    <td>
-                      <span class="status-dot-label <?= e(status_css_class($tk['status'])) ?>">
-                        <span class="dot"></span>
-                        <span><?= e(status_display_label($tk['status'], 'teknisi', true)) ?></span>
-                      </span>
-                    </td>
-                    <td><?= e(format_indo_date($tk['created_at'], 'short')) ?></td>
-                  </tr>
-                <?php endforeach; ?>
-              <?php endif; ?>
-            </tbody>
-          </table>
-        </div>
-      </section>
-
-      <!-- Right Column -->
-      <div>
-        <section class="card">
-          <div class="card-head" style="margin-bottom: 14px;">
-            <div>
-              <h2 class="card-title">Ringkasan Pekerjaan</h2>
-              <p class="card-sub">Kondisi tiket Anda.</p>
-            </div>
-          </div>
-
-          <div class="summary-list">
-            <div class="summary-row">
-              <div class="summary-left">
-                <span class="summary-dot" style="background:#2563EB;"></span>
-                <div>
-                  <div class="summary-name">Menunggu</div>
-                  <div class="summary-sub">Belum ditangani</div>
-                </div>
-              </div>
-              <span class="summary-count" style="color:#2563EB;"><?= (int)$counts['menunggu'] ?></span>
-            </div>
-            <div class="summary-row">
-              <div class="summary-left">
-                <span class="summary-dot" style="background:#EA580C;"></span>
-                <div>
-                  <div class="summary-name">Diproses</div>
-                  <div class="summary-sub">Sedang ditangani</div>
-                </div>
-              </div>
-              <span class="summary-count" style="color:#EA580C;"><?= (int)$counts['diproses'] ?></span>
-            </div>
-            <div class="summary-row">
-              <div class="summary-left">
-                <span class="summary-dot" style="background:#16A34A;"></span>
-                <div>
-                  <div class="summary-name">Selesai</div>
-                  <div class="summary-sub">Penanganan selesai</div>
-                </div>
-              </div>
-              <span class="summary-count" style="color:#16A34A;"><?= (int)$counts['selesai'] ?></span>
-            </div>
-          </div>
-        </section>
-
-        <section class="card">
-          <div class="card-head" style="margin-bottom: 10px;">
-            <h2 class="card-title">Aksi Teknisi</h2>
-          </div>
-          <div class="quick-help-list">
-            <a href="<?= e(url('pages/daftar_tiket.php')) ?>" class="quick-help-item">
-              <span class="quick-help-left"><span class="qh-icon"><?= ui_icon('doc', 'icon-sm') ?></span> Semua Tiket</span>
-              <span class="cat-chevron"><?= ui_icon('chevron-right', 'icon-xs') ?></span>
-            </a>
-            <a href="<?= e(url('pages/import_tiket.php')) ?>" class="quick-help-item">
-              <span class="quick-help-left"><span class="qh-icon" style="color:#EA580C;"><?= ui_icon('import', 'icon-sm') ?></span> Import Tiket</span>
-              <span class="cat-chevron"><?= ui_icon('chevron-right', 'icon-xs') ?></span>
-            </a>
-            <a href="<?= e(url('pages/layanan_it.php')) ?>" class="quick-help-item">
-              <span class="quick-help-left"><span class="qh-icon"><?= ui_icon('monitor', 'icon-sm') ?></span> Layanan IT</span>
-              <span class="cat-chevron"><?= ui_icon('chevron-right', 'icon-xs') ?></span>
-            </a>
-            <a href="<?= e(url('pages/panduan.php')) ?>" class="quick-help-item">
-              <span class="quick-help-left"><span class="qh-icon"><?= ui_icon('guide', 'icon-sm') ?></span> Panduan &amp; Solusi</span>
-              <span class="cat-chevron"><?= ui_icon('chevron-right', 'icon-xs') ?></span>
-            </a>
-          </div>
-        </section>
-      </div>
-    </div>
-
-<?php else: // ADMIN DASHBOARD (Page 16)
-    $stats = $pdo->query("
-        SELECT
-            COUNT(*) AS total,
-            SUM(status = 'menunggu') AS menunggu,
-            SUM(status = 'diproses') AS diproses,
-            SUM(status = 'selesai') AS selesai,
-            SUM(priority = 'tinggi') AS p_tinggi,
-            SUM(priority = 'sedang') AS p_sedang,
-            SUM(priority = 'rendah') AS p_rendah
-        FROM tickets
-    ")->fetch();
-
-    $total = max(0, (int)($stats['total'] ?? 0));
-    $menunggu = (int)($stats['menunggu'] ?? 0);
-    $diproses = (int)($stats['diproses'] ?? 0);
-    $selesai = (int)($stats['selesai'] ?? 0);
-
-    $pTinggi = (int)($stats['p_tinggi'] ?? 0);
-    $pSedang = (int)($stats['p_sedang'] ?? 0);
-    $pRendah = (int)($stats['p_rendah'] ?? 0);
-
-    $devStats = $pdo->query("
-        SELECT
-            COUNT(*) AS total,
-            SUM(condition_status = 'normal') AS normal,
-            SUM(condition_status = 'perlu_pemeliharaan') AS perlu,
-            SUM(condition_status = 'dalam_perbaikan') AS perbaikan,
-            SUM(condition_status = 'rusak') AS rusak
-        FROM devices
-    ")->fetch() ?: ['total' => 0, 'normal' => 0, 'perlu' => 0, 'perbaikan' => 0, 'rusak' => 0];
-
-    $pct = fn(int $v) => $total > 0 ? round(($v / $total) * 100) : 0;
-    $pctMenunggu = $pct($menunggu);
-    $pctDiproses = $pct($diproses);
-    $pctSelesai = $pct($selesai);
-
-    $pctTinggi = $pct($pTinggi);
-    $pctSedang = $pct($pSedang);
-    $pctRendah = $pct($pRendah);
-
-    // SVG Donut Ring calculation (radius 54 => circumference ~ 339.292)
-    $r = 54;
-    $circ = 2 * M_PI * $r;
-    $segTinggi = $total > 0 ? ($pTinggi / $total) * $circ : 0;
-    $segSedang = $total > 0 ? ($pSedang / $total) * $circ : 0;
-    $segRendah = $total > 0 ? ($pRendah / $total) * $circ : 0;
-
-    render_hero_banner(
-        'Halo, ' . $user['name'] . '!',
-        'Kelola, pantau, dan kendalikan monitoring pemeliharaan perangkat sistem informasi PT KAI Divre III Palembang.',
-        true
-    );
-?>
-    <!-- Ringkasan Monitoring Perangkat SI (Divre III Palembang) -->
-    <section class="info-callout-card">
-      <div class="info-callout-left">
-        <span class="info-circle-icon"><?= ui_icon('monitor', 'icon-md') ?></span>
-        <div>
-          <h2 class="card-title">Status Monitoring Perangkat Sistem Informasi (<?= (int)$devSummary['total'] ?> Unit)</h2>
-          <p class="card-sub" style="margin-top:4px;">
-            <strong style="color:#16A34A;"><?= (int)$devSummary['normal'] ?> Normal</strong> &bull;
-            <strong style="color:#EA580C;"><?= (int)$devSummary['perhatian'] ?> Perlu Pemeliharaan / Perbaikan</strong> &bull;
-            <strong style="color:#DC2626;"><?= (int)$devSummary['rusak'] ?> Rusak</strong>
-          </p>
-        </div>
-      </div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <a href="<?= e(url('pages/perangkat.php')) ?>" class="btn-outline" style="white-space:nowrap;">Monitoring Perangkat</a>
-        <a href="<?= e(url('pages/jadwal_pemeliharaan.php')) ?>" class="btn-navy" style="white-space:nowrap;">Jadwal Pemeliharaan</a>
-      </div>
-    </section>
-    <div class="kpi-grid-4">
-      <div class="kpi-card">
-        <div>
-          <div class="kpi-label">Total Tiket</div>
-          <div class="kpi-value"><?= $total ?></div>
-          <div class="kpi-foot">Seluruh tiket dalam sistem</div>
-        </div>
-        <span class="kpi-icon-right"><?= ui_icon('doc', 'icon-md') ?></span>
-      </div>
-      <div class="kpi-card highlight-orange">
-        <div>
-          <div class="kpi-label orange">Menunggu</div>
-          <div class="kpi-value" style="color:#EA580C;"><?= $menunggu ?></div>
-          <div class="kpi-foot">Menunggu penanganan</div>
-        </div>
-        <span class="kpi-icon-right orange"><?= ui_icon('clock', 'icon-md') ?></span>
-      </div>
-      <div class="kpi-card">
-        <div>
-          <div class="kpi-label" style="color:#2563EB;">Diproses</div>
-          <div class="kpi-value blue"><?= $diproses ?></div>
-          <div class="kpi-foot">Sedang ditangani</div>
-        </div>
-        <span class="kpi-icon-right blue"><?= ui_icon('history', 'icon-md') ?></span>
-      </div>
-      <div class="kpi-card">
-        <div>
-          <div class="kpi-label" style="color:#16A34A;">Selesai</div>
-          <div class="kpi-value green"><?= $selesai ?></div>
-          <div class="kpi-foot">Tiket yang telah selesai</div>
-        </div>
-        <span class="kpi-icon-right green"><?= ui_icon('check-circle', 'icon-md') ?></span>
-      </div>
-    </div>
-
-    <div class="analytics-grid">
-      <!-- Statistik Status Tiket -->
-      <section class="card">
-        <div class="card-head">
-          <div class="card-head-left">
-            <span class="head-icon-box gray-soft"><?= ui_icon('chart-bar', 'icon-md') ?></span>
-            <div>
-              <h2 class="card-title">Statistik Status Tiket</h2>
-              <p class="card-sub">Perbandingan jumlah tiket berdasarkan status</p>
-            </div>
-          </div>
-        </div>
-
-        <div class="status-bar-list">
-          <div>
-            <div class="status-bar-top">
-              <span class="status-bar-name"><span class="summary-dot" style="background:#EF4444;"></span> Menunggu</span>
-              <span class="status-bar-metrics"><span class="status-bar-pct"><?= $pctMenunggu ?>%</span> <span class="status-bar-cnt"><?= $menunggu ?></span></span>
-            </div>
-            <div class="progress-track"><div class="progress-fill orange" style="width: <?= $pctMenunggu ?>%;"></div></div>
-          </div>
-
-          <div>
-            <div class="status-bar-top">
-              <span class="status-bar-name"><span class="summary-dot" style="background:#2563EB;"></span> Diproses</span>
-              <span class="status-bar-metrics"><span class="status-bar-pct"><?= $pctDiproses ?>%</span> <span class="status-bar-cnt"><?= $diproses ?></span></span>
-            </div>
-            <div class="progress-track"><div class="progress-fill blue" style="width: <?= $pctDiproses ?>%;"></div></div>
-          </div>
-
-          <div>
-            <div class="status-bar-top">
-              <span class="status-bar-name"><span class="summary-dot" style="background:#22C55E;"></span> Selesai</span>
-              <span class="status-bar-metrics"><span class="status-bar-pct"><?= $pctSelesai ?>%</span> <span class="status-bar-cnt"><?= $selesai ?></span></span>
-            </div>
-            <div class="progress-track"><div class="progress-fill green" style="width: <?= $pctSelesai ?>%;"></div></div>
-          </div>
-        </div>
-      </section>
-
-      <!-- Tiket Berdasarkan Prioritas -->
-      <section class="card">
-        <div class="card-head">
-          <div class="card-head-left">
-            <span class="head-icon-box gray-soft"><?= ui_icon('pie-chart', 'icon-md') ?></span>
-            <div>
-              <h2 class="card-title">Tiket Berdasarkan Prioritas</h2>
-              <p class="card-sub">Distribusi tingkat prioritas tiket</p>
-            </div>
-          </div>
-          <a href="<?= e(url('pages/semua_tiket.php')) ?>" class="link-more">Lihat Semua &rarr;</a>
-        </div>
-
-        <div class="donut-wrap">
-          <div class="donut-chart-box">
-            <svg width="165" height="165" viewBox="0 0 150 150" style="transform: rotate(-90deg);">
-              <circle cx="75" cy="75" r="<?= $r ?>" fill="none" stroke="#F1F5F9" stroke-width="24"></circle>
-              <?php if ($total > 0): ?>
-                <circle cx="75" cy="75" r="<?= $r ?>" fill="none" stroke="#EF4444" stroke-width="24"
-                        stroke-dasharray="<?= number_format($segTinggi, 2, '.', '') ?> <?= number_format($circ, 2, '.', '') ?>"
-                        stroke-dashoffset="0"></circle>
-                <circle cx="75" cy="75" r="<?= $r ?>" fill="none" stroke="#F97316" stroke-width="24"
-                        stroke-dasharray="<?= number_format($segSedang, 2, '.', '') ?> <?= number_format($circ, 2, '.', '') ?>"
-                        stroke-dashoffset="-<?= number_format($segTinggi, 2, '.', '') ?>"></circle>
-                <circle cx="75" cy="75" r="<?= $r ?>" fill="none" stroke="#22C55E" stroke-width="24"
-                        stroke-dasharray="<?= number_format($segRendah, 2, '.', '') ?> <?= number_format($circ, 2, '.', '') ?>"
-                        stroke-dashoffset="-<?= number_format($segTinggi + $segSedang, 2, '.', '') ?>"></circle>
-              <?php endif; ?>
-            </svg>
-            <div class="donut-center-label">
-              <div class="donut-center-num"><?= $total ?></div>
-              <div class="donut-center-text">Tiket</div>
-            </div>
-          </div>
-
-          <div class="donut-legend">
-            <div class="donut-legend-row">
-              <span class="donut-legend-left"><span class="summary-dot" style="background:#EF4444;"></span> Tinggi</span>
-              <div class="donut-legend-right">
-                <strong><?= $pTinggi ?></strong>
-                <span><?= $pctTinggi ?>%</span>
-              </div>
-            </div>
-            <div class="donut-legend-row">
-              <span class="donut-legend-left"><span class="summary-dot" style="background:#F97316;"></span> Sedang</span>
-              <div class="donut-legend-right">
-                <strong><?= $pSedang ?></strong>
-                <span><?= $pctSedang ?>%</span>
-              </div>
-            </div>
-            <div class="donut-legend-row">
-              <span class="donut-legend-left"><span class="summary-dot" style="background:#22C55E;"></span> Rendah</span>
-              <div class="donut-legend-right">
-                <strong><?= $pRendah ?></strong>
-                <span><?= $pctRendah ?>%</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-    </div>
-
-    <!-- Ringkasan Monitoring Kesehatan Perangkat SI Divre III -->
-    <section class="card" style="margin-top:20px;">
-      <div class="card-head">
-        <div class="card-head-left">
-          <span class="head-icon-box blue-soft"><?= ui_icon('monitor', 'icon-md') ?></span>
-          <div>
-            <h2 class="card-title">Ringkasan Monitoring Perangkat Sistem Informasi (<?= (int)$devStats['total'] ?> Unit)</h2>
-            <p class="card-sub">Status kesehatan perangkat TI lintas stasiun PT KAI Divre III Palembang</p>
-          </div>
-        </div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <a href="<?= e(url('pages/jadwal_pemeliharaan.php')) ?>" class="btn-outline" style="padding:7px 13px;font-size:12.5px;">Jadwal Pemeliharaan</a>
-          <a href="<?= e(url('pages/perangkat.php')) ?>" class="btn-navy" style="padding:7px 14px;font-size:12.5px;">Kelola Perangkat &rarr;</a>
-        </div>
-      </div>
-      <div class="kpi-grid-4" style="margin-bottom:0;">
-        <div class="kpi-card" style="box-shadow:none;">
-          <div>
-            <div class="kpi-label" style="color:#16A34A;">Normal</div>
-            <div class="kpi-value green"><?= (int)$devStats['normal'] ?></div>
-            <div class="kpi-foot">Perangkat beroperasi normal</div>
-          </div>
-        </div>
-        <div class="kpi-card highlight-orange" style="box-shadow:none;">
-          <div>
-            <div class="kpi-label orange">Perlu Pemeliharaan</div>
-            <div class="kpi-value" style="color:#EA580C;"><?= (int)$devStats['perlu'] ?></div>
-            <div class="kpi-foot">Jadwal rawat / perhatian</div>
-          </div>
-        </div>
-        <div class="kpi-card" style="box-shadow:none;">
-          <div>
-            <div class="kpi-label" style="color:#2563EB;">Dalam Perbaikan</div>
-            <div class="kpi-value blue"><?= (int)$devStats['perbaikan'] ?></div>
-            <div class="kpi-foot">Sedang ditangani teknisi</div>
-          </div>
-        </div>
-        <div class="kpi-card" style="box-shadow:none;">
-          <div>
-            <div class="kpi-label" style="color:#DC2626;">Rusak</div>
-            <div class="kpi-value" style="color:#DC2626;"><?= (int)$devStats['rusak'] ?></div>
-            <div class="kpi-foot">Butuh penggantian / perbaikan</div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-<?php endif;
-
-render_layout_end();
+<?php render_layout_end();
