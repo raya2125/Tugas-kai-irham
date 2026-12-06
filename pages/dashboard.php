@@ -510,6 +510,16 @@ if ($role === 'pegawai'):
     $pSedang = (int)($stats['p_sedang'] ?? 0);
     $pRendah = (int)($stats['p_rendah'] ?? 0);
 
+    $devStats = $pdo->query("
+        SELECT
+            COUNT(*) AS total,
+            SUM(condition_status = 'normal') AS normal,
+            SUM(condition_status = 'perlu_pemeliharaan') AS perlu,
+            SUM(condition_status = 'dalam_perbaikan') AS perbaikan,
+            SUM(condition_status = 'rusak') AS rusak
+        FROM devices
+    ")->fetch() ?: ['total' => 0, 'normal' => 0, 'perlu' => 0, 'perbaikan' => 0, 'rusak' => 0];
+
     $pct = fn(int $v) => $total > 0 ? round(($v / $total) * 100) : 0;
     $pctMenunggu = $pct($menunggu);
     $pctDiproses = $pct($diproses);
@@ -668,6 +678,53 @@ if ($role === 'pegawai'):
         </div>
       </section>
     </div>
+
+    <!-- Ringkasan Monitoring Kesehatan Perangkat SI Divre III -->
+    <section class="card" style="margin-top:20px;">
+      <div class="card-head">
+        <div class="card-head-left">
+          <span class="head-icon-box blue-soft"><?= ui_icon('monitor', 'icon-md') ?></span>
+          <div>
+            <h2 class="card-title">Ringkasan Monitoring Perangkat Sistem Informasi (<?= (int)$devStats['total'] ?> Unit)</h2>
+            <p class="card-sub">Status kesehatan perangkat TI lintas stasiun PT KAI Divre III Palembang</p>
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <a href="<?= e(url('pages/jadwal_pemeliharaan.php')) ?>" class="btn-outline" style="padding:7px 13px;font-size:12.5px;">Jadwal Pemeliharaan</a>
+          <a href="<?= e(url('pages/perangkat.php')) ?>" class="btn-navy" style="padding:7px 14px;font-size:12.5px;">Kelola Perangkat &rarr;</a>
+        </div>
+      </div>
+      <div class="kpi-grid-4" style="margin-bottom:0;">
+        <div class="kpi-card" style="box-shadow:none;">
+          <div>
+            <div class="kpi-label" style="color:#16A34A;">Normal</div>
+            <div class="kpi-value green"><?= (int)$devStats['normal'] ?></div>
+            <div class="kpi-foot">Perangkat beroperasi normal</div>
+          </div>
+        </div>
+        <div class="kpi-card highlight-orange" style="box-shadow:none;">
+          <div>
+            <div class="kpi-label orange">Perlu Pemeliharaan</div>
+            <div class="kpi-value" style="color:#EA580C;"><?= (int)$devStats['perlu'] ?></div>
+            <div class="kpi-foot">Jadwal rawat / perhatian</div>
+          </div>
+        </div>
+        <div class="kpi-card" style="box-shadow:none;">
+          <div>
+            <div class="kpi-label" style="color:#2563EB;">Dalam Perbaikan</div>
+            <div class="kpi-value blue"><?= (int)$devStats['perbaikan'] ?></div>
+            <div class="kpi-foot">Sedang ditangani teknisi</div>
+          </div>
+        </div>
+        <div class="kpi-card" style="box-shadow:none;">
+          <div>
+            <div class="kpi-label" style="color:#DC2626;">Rusak</div>
+            <div class="kpi-value" style="color:#DC2626;"><?= (int)$devStats['rusak'] ?></div>
+            <div class="kpi-foot">Butuh penggantian / perbaikan</div>
+          </div>
+        </div>
+      </div>
+    </section>
 
 <?php endif;
 

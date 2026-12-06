@@ -6,11 +6,25 @@ $pdo = db();
 
 $stations = $pdo->query('SELECT * FROM stations WHERE is_active = 1 ORDER BY id ASC')->fetchAll();
 $categories = $pdo->query('SELECT * FROM categories ORDER BY sort_order ASC')->fetchAll();
+$devices = $pdo->query('SELECT d.id, d.asset_code, d.name, d.station_id, d.category_id, s.name AS station_name FROM devices d JOIN stations s ON s.id = d.station_id ORDER BY d.asset_code ASC')->fetchAll();
 
 $selectedCatSlug = trim((string)($_GET['kategori'] ?? ''));
 $selectedCatId = '';
+$selectedStationId = '';
+$selectedDeviceId = (int)($_GET['device_id'] ?? 0);
+
+if ($selectedDeviceId > 0) {
+    foreach ($devices as $dev) {
+        if ((int)$dev['id'] === $selectedDeviceId) {
+            $selectedStationId = (string)$dev['station_id'];
+            $selectedCatId = (string)$dev['category_id'];
+            break;
+        }
+    }
+}
+
 foreach ($categories as $c) {
-    if ($c['slug'] === $selectedCatSlug) {
+    if ($c['slug'] === $selectedCatSlug && $selectedCatId === '') {
         $selectedCatId = (string)$c['id'];
         break;
     }
@@ -18,8 +32,9 @@ foreach ($categories as $c) {
 
 $errors = [];
 $old = [
-    'station_id' => $_POST['station_id'] ?? '',
+    'station_id' => $_POST['station_id'] ?? $selectedStationId,
     'category_id' => $_POST['category_id'] ?? $selectedCatId,
+    'device_id' => $_POST['device_id'] ?? ($selectedDeviceId > 0 ? (string)$selectedDeviceId : ''),
     'priority' => $_POST['priority'] ?? 'sedang',
     'title' => $_POST['title'] ?? '',
     'description' => $_POST['description'] ?? '',
@@ -31,6 +46,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } else {
         $stationId = (int)($_POST['station_id'] ?? 0);
         $categoryId = (int)($_POST['category_id'] ?? 0);
+        $deviceId = !empty($_POST['device_id']) ? (int)$_POST['device_id'] : null;
         $priority = in_array($_POST['priority'] ?? '', ['rendah', 'sedang', 'tinggi'], true) ? $_POST['priority'] : 'sedang';
         $title = trim((string)($_POST['title'] ?? ''));
         $description = trim((string)($_POST['description'] ?? ''));
@@ -60,8 +76,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $defaultTechId = $techStmt->fetchColumn() ?: null;
 
                 $ins = $pdo->prepare('
-                    INSERT INTO tickets (ticket_number, user_id, technician_id, station_id, category_id, title, description, priority, status)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    INSERT INTO tickets (ticket_number, user_id, technician_id, station_id, category_id, device_id, title, description, priority, status)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ');
                 $ins->execute([
                     $ticketNo,
@@ -69,6 +85,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $defaultTechId,
                     $stationId,
                     $categoryId,
+                    $deviceId,
                     $title,
                     $description,
                     $priority,
@@ -196,6 +213,19 @@ render_hero_banner(
         <?php endforeach; ?>
       </select>
       <div class="form-help">Pilih stasiun tempat kendala terjadi.</div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label" for="deviceSelect">Perangkat Sistem Informasi Terkait (Opsional)</label>
+      <select name="device_id" id="deviceSelect" class="form-control">
+        <option value="">-- Tidak memilih perangkat spesifik / Umum --</option>
+        <?php foreach ($devices as $dv): ?>
+          <option value="<?= (int)$dv['id'] ?>" <?= (string)$old['device_id'] === (string)$dv['id'] ? 'selected' : '' ?>>
+            <?= e($dv['asset_code']) ?> &mdash; <?= e($dv['name']) ?> (<?= e($dv['station_name']) ?>)
+          </option>
+        <?php endforeach; ?>
+      </select>
+      <div class="form-help">Pilih perangkat dari inventaris PT KAI Divre III Palembang jika laporan terkait unit tertentu.</div>
     </div>
 
     <!-- Informasi Kendala -->

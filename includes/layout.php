@@ -11,9 +11,11 @@ function nav_items_for_role(string $role): array
     if ($role === 'teknisi') {
         return [
             ['key' => 'dashboard', 'label' => 'Dashboard', 'href' => 'pages/dashboard.php', 'icon' => 'home'],
+            ['key' => 'perangkat', 'label' => 'Monitoring Perangkat', 'href' => 'pages/perangkat.php', 'icon' => 'monitor'],
+            ['key' => 'jadwal', 'label' => 'Jadwal Pemeliharaan', 'href' => 'pages/jadwal_pemeliharaan.php', 'icon' => 'calendar'],
             ['key' => 'tickets', 'label' => 'Daftar Tiket', 'href' => 'pages/daftar_tiket.php', 'icon' => 'doc'],
             ['key' => 'import', 'label' => 'Import Tiket', 'href' => 'pages/import_tiket.php', 'icon' => 'import'],
-            ['key' => 'layanan', 'label' => 'Layanan IT', 'href' => 'pages/layanan_it.php', 'icon' => 'monitor'],
+            ['key' => 'layanan', 'label' => 'Layanan IT', 'href' => 'pages/layanan_it.php', 'icon' => 'shield-check'],
             ['key' => 'panduan', 'label' => 'Panduan & Solusi', 'href' => 'pages/panduan.php', 'icon' => 'guide'],
             ['key' => 'pengumuman', 'label' => 'Pengumuman', 'href' => 'pages/pengumuman.php', 'icon' => 'megaphone'],
         ];
@@ -22,9 +24,11 @@ function nav_items_for_role(string $role): array
     if ($role === 'admin') {
         return [
             ['key' => 'dashboard', 'label' => 'Dashboard', 'href' => 'pages/dashboard.php', 'icon' => 'home'],
+            ['key' => 'perangkat', 'label' => 'Monitoring Perangkat', 'href' => 'pages/perangkat.php', 'icon' => 'monitor'],
+            ['key' => 'jadwal', 'label' => 'Jadwal Pemeliharaan', 'href' => 'pages/jadwal_pemeliharaan.php', 'icon' => 'calendar'],
             ['key' => 'tickets', 'label' => 'Semua Tiket', 'href' => 'pages/semua_tiket.php', 'icon' => 'doc'],
             ['key' => 'riwayat', 'label' => 'Riwayat Tiket', 'href' => 'pages/riwayat_tiket.php', 'icon' => 'history'],
-            ['key' => 'layanan', 'label' => 'Layanan IT', 'href' => 'pages/layanan_it.php', 'icon' => 'monitor'],
+            ['key' => 'layanan', 'label' => 'Layanan IT', 'href' => 'pages/layanan_it.php', 'icon' => 'shield-check'],
             ['key' => 'panduan', 'label' => 'Panduan & Solusi', 'href' => 'pages/panduan.php', 'icon' => 'guide'],
             ['key' => 'pengumuman', 'label' => 'Pengumuman', 'href' => 'pages/pengumuman.php', 'icon' => 'megaphone'],
         ];
@@ -33,9 +37,11 @@ function nav_items_for_role(string $role): array
     // Default: pegawai
     return [
         ['key' => 'dashboard', 'label' => 'Dashboard', 'href' => 'pages/dashboard.php', 'icon' => 'home'],
+        ['key' => 'perangkat', 'label' => 'Monitoring Perangkat', 'href' => 'pages/perangkat.php', 'icon' => 'monitor'],
+        ['key' => 'jadwal', 'label' => 'Jadwal Pemeliharaan', 'href' => 'pages/jadwal_pemeliharaan.php', 'icon' => 'calendar'],
         ['key' => 'buat_tiket', 'label' => 'Buat Tiket', 'href' => 'pages/buat_tiket.php', 'icon' => 'plus'],
         ['key' => 'tickets', 'label' => 'Tiket Saya', 'href' => 'pages/tiket_saya.php', 'icon' => 'doc'],
-        ['key' => 'layanan', 'label' => 'Layanan IT', 'href' => 'pages/layanan_it.php', 'icon' => 'monitor'],
+        ['key' => 'layanan', 'label' => 'Layanan IT', 'href' => 'pages/layanan_it.php', 'icon' => 'shield-check'],
         ['key' => 'panduan', 'label' => 'Panduan & Solusi', 'href' => 'pages/panduan.php', 'icon' => 'guide'],
         ['key' => 'pengumuman', 'label' => 'Pengumuman', 'href' => 'pages/pengumuman.php', 'icon' => 'megaphone'],
     ];

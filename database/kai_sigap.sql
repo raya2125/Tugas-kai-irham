@@ -13,12 +13,14 @@ USE `kai_sigap`;
 SET FOREIGN_KEY_CHECKS = 0;
 
 DROP TABLE IF EXISTS `notifications`;
+DROP TABLE IF EXISTS `maintenance_schedules`;
 DROP TABLE IF EXISTS `ticket_message_attachments`;
 DROP TABLE IF EXISTS `ticket_messages`;
 DROP TABLE IF EXISTS `ticket_logs`;
 DROP TABLE IF EXISTS `ticket_attachments`;
 DROP TABLE IF EXISTS `ticket_technicians`;
 DROP TABLE IF EXISTS `tickets`;
+DROP TABLE IF EXISTS `devices`;
 DROP TABLE IF EXISTS `guides`;
 DROP TABLE IF EXISTS `announcements`;
 DROP TABLE IF EXISTS `stations`;
@@ -82,6 +84,34 @@ CREATE TABLE `stations` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ----------------------------------------------------------------------------
+-- 3B. Inventaris & Monitoring Perangkat Sistem Informasi
+-- ----------------------------------------------------------------------------
+CREATE TABLE `devices` (
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `asset_code` VARCHAR(40) NOT NULL,
+  `name` VARCHAR(140) NOT NULL,
+  `category_id` INT UNSIGNED NOT NULL,
+  `station_id` INT UNSIGNED NOT NULL,
+  `brand_model` VARCHAR(120) NOT NULL,
+  `serial_number` VARCHAR(80) DEFAULT NULL,
+  `ip_address` VARCHAR(45) DEFAULT NULL,
+  `condition_status` ENUM('normal', 'perlu_pemeliharaan', 'dalam_perbaikan', 'rusak') NOT NULL DEFAULT 'normal',
+  `maintenance_interval_days` INT UNSIGNED NOT NULL DEFAULT 30,
+  `last_maintained_at` DATE DEFAULT NULL,
+  `next_maintenance_at` DATE DEFAULT NULL,
+  `notes` TEXT DEFAULT NULL,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_devices_asset` (`asset_code`),
+  KEY `idx_devices_station` (`station_id`),
+  KEY `idx_devices_cat` (`category_id`),
+  KEY `idx_devices_cond` (`condition_status`),
+  CONSTRAINT `fk_devices_cat` FOREIGN KEY (`category_id`) REFERENCES `categories` (`id`),
+  CONSTRAINT `fk_devices_station` FOREIGN KEY (`station_id`) REFERENCES `stations` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ----------------------------------------------------------------------------
 -- 4. Tiket Pemeliharaan & Monitoring Perangkat Sistem Informasi
 -- ----------------------------------------------------------------------------
 CREATE TABLE `tickets` (
@@ -91,6 +121,7 @@ CREATE TABLE `tickets` (
   `technician_id` INT UNSIGNED DEFAULT NULL,
   `station_id` INT UNSIGNED NOT NULL,
   `category_id` INT UNSIGNED NOT NULL,
+  `device_id` INT UNSIGNED DEFAULT NULL,
   `title` VARCHAR(200) NOT NULL,
   `description` TEXT NOT NULL,
   `priority` ENUM('rendah', 'sedang', 'tinggi') NOT NULL DEFAULT 'sedang',
@@ -103,13 +134,41 @@ CREATE TABLE `tickets` (
   UNIQUE KEY `uq_tickets_number` (`ticket_number`),
   KEY `idx_tickets_user` (`user_id`),
   KEY `idx_tickets_tech` (`technician_id`),
+  KEY `idx_tickets_device` (`device_id`),
   KEY `idx_tickets_status` (`status`),
   KEY `idx_tickets_priority` (`priority`),
   KEY `idx_tickets_created` (`created_at`),
   CONSTRAINT `fk_tickets_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
   CONSTRAINT `fk_tickets_tech` FOREIGN KEY (`technician_id`) REFERENCES `users` (`id`) ON DELETE SET NULL,
   CONSTRAINT `fk_tickets_station` FOREIGN KEY (`station_id`) REFERENCES `stations` (`id`),
-  CONSTRAINT `fk_tickets_category` FOREIGN KEY (`category_id`) REFERENCES `categories` (`id`)
+  CONSTRAINT `fk_tickets_category` FOREIGN KEY (`category_id`) REFERENCES `categories` (`id`),
+  CONSTRAINT `fk_tickets_device` FOREIGN KEY (`device_id`) REFERENCES `devices` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ----------------------------------------------------------------------------
+-- 4B. Jadwal & Log Pemeliharaan Berkala (Preventif / Korektif / Inspeksi)
+-- ----------------------------------------------------------------------------
+CREATE TABLE `maintenance_schedules` (
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `schedule_code` VARCHAR(32) NOT NULL,
+  `device_id` INT UNSIGNED NOT NULL,
+  `technician_id` INT UNSIGNED DEFAULT NULL,
+  `maintenance_type` ENUM('preventif', 'korektif', 'inspeksi') NOT NULL DEFAULT 'preventif',
+  `scheduled_date` DATE NOT NULL,
+  `completed_date` DATETIME DEFAULT NULL,
+  `status` ENUM('terjadwal', 'berjalan', 'selesai', 'terlambat') NOT NULL DEFAULT 'terjadwal',
+  `checklist_notes` TEXT DEFAULT NULL,
+  `result_condition` ENUM('normal', 'perlu_pemeliharaan', 'rusak') DEFAULT NULL,
+  `created_by` INT UNSIGNED NOT NULL,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_sched_code` (`schedule_code`),
+  KEY `idx_sched_device` (`device_id`),
+  KEY `idx_sched_status` (`status`),
+  KEY `idx_sched_date` (`scheduled_date`),
+  CONSTRAINT `fk_sched_device` FOREIGN KEY (`device_id`) REFERENCES `devices` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_sched_tech` FOREIGN KEY (`technician_id`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `fk_sched_creator` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ----------------------------------------------------------------------------
@@ -333,3 +392,33 @@ INSERT INTO `notifications` (`user_id`, `title`, `message`, `link_url`, `is_read
 (1, 'Tiket #MNT-2026-000014 Diproses', 'Teknisi TI Divre III sedang memproses kalibrasi barcode scanner Kertapati.', 'pages/tiket_detail.php?id=5', 1, '2026-08-14 09:15:00'),
 (2, 'Tiket Baru #MNT-2026-000018', 'Pegawai Divre III melaporkan kebutuhan pemeliharaan printer thermal loket 2 Kertapati.', 'pages/tiket_detail.php?id=1', 0, '2026-09-21 16:20:00'),
 (3, 'Monitoring Pemeliharaan TI', 'Terdapat 7 tiket pemeliharaan berstatus Menunggu di wilayah PT KAI Divre III Palembang.', 'pages/semua_tiket.php?status=menunggu', 0, '2026-09-21 16:20:00');
+
+-- ----------------------------------------------------------------------------
+-- Seed Inventaris Perangkat Sistem Informasi PT KAI Divre III Palembang (12 unit)
+-- ----------------------------------------------------------------------------
+INSERT INTO `devices` (`id`, `asset_code`, `name`, `category_id`, `station_id`, `brand_model`, `serial_number`, `ip_address`, `condition_status`, `maintenance_interval_days`, `last_maintained_at`, `next_maintenance_at`, `notes`) VALUES
+(1, 'INV-D3-SRV-001', 'Server Aplikasi Operasional Divre III', 1, 2, 'Dell PowerEdge R740', 'DPE740-KAI-001', '10.30.1.10', 'normal', 30, '2026-11-15', '2026-12-15', 'Server utama sistem informasi operasional ruang data Kantor Divre III Palembang.'),
+(2, 'INV-D3-SRV-002', 'NAS Backup & Arsip Data TI', 1, 2, 'Synology RackStation RS2423+', 'SYN2423-KAI-002', '10.30.1.15', 'perlu_pemeliharaan', 30, '2026-11-01', '2026-12-01', 'Perlu pengecekan suhu ruang rak dan verifikasi kesehatan disk RAID.'),
+(3, 'INV-D3-PC-001', 'PC Loket Pelayanan 1 Kertapati', 2, 1, 'HP ProDesk 400 G7', 'HPPD400-KPT-01', '10.30.10.21', 'normal', 60, '2026-10-25', '2026-12-24', 'Beroperasi normal untuk layanan penjualan tiket penumpang.'),
+(4, 'INV-D3-PC-002', 'Workstation PPKA Stasiun Lahat', 2, 4, 'Lenovo ThinkCentre M70s', 'LNV70S-LT-02', '10.30.40.12', 'perlu_pemeliharaan', 60, '2026-09-20', '2026-11-19', 'Monitor berkedip berkala; dijadwalkan inspeksi kabel display dan PSU.'),
+(5, 'INV-D3-SW-001', 'Switch Distribusi Core Kertapati', 3, 1, 'Cisco Catalyst 2960X-48TS', 'CSC2960-KPT-01', '10.30.10.1', 'normal', 30, '2026-11-20', '2026-12-20', 'Koneksi uplink fiber optik ke Kantor Divre III stabil.'),
+(6, 'INV-D3-SW-002', 'Switch Jaringan Ruang PPKA Prabumulih', 3, 3, 'MikroTik CRS328-24P-4S+', 'MKT328-PBM-02', '10.30.30.1', 'dalam_perbaikan', 30, '2026-10-18', '2026-11-17', 'Port uplink sedang dicek oleh Teknisi TI Divre III.'),
+(7, 'INV-D3-PRT-001', 'Printer Thermal Loket 2 Kertapati', 4, 1, 'Epson TM-T82X', 'EPS82X-KPT-02', NULL, 'perlu_pemeliharaan', 30, '2026-11-02', '2026-12-02', 'Hasil cetak mulai pudar, perlu pembersihan printhead.'),
+(8, 'INV-D3-PRT-002', 'Barcode Scanner Boarding Gate 2', 4, 1, 'Honeywell Solaris 7980g', 'HNW7980-KPT-02', NULL, 'dalam_perbaikan', 45, '2026-10-10', '2026-11-24', 'Sedang dalam kalibrasi optik sensor pembacaan QR boarding.'),
+(9, 'INV-D3-CCTV-001', 'Kamera CCTV Peron Jalur 2 Kertapati', 5, 1, 'Hikvision DS-2CD2143G2-I', 'HKV2143-KPT-09', '10.30.10.109', 'rusak', 60, '2026-09-10', '2026-11-09', 'Sinyal kamera hilang di NVR; modul PoE sedang dievaluasi penggantian.'),
+(10, 'INV-D3-PIDS-001', 'Layar PIDS Jadwal KA Ruang Tunggu', 5, 1, 'Samsung Signage QM55R', 'SMG55R-KPT-01', '10.30.10.150', 'normal', 60, '2026-11-12', '2026-01-11', 'Tampilan jadwal keberangkatan KA Divre III berjalan normal.'),
+(11, 'INV-D3-UPS-001', 'UPS Rak Server Utama Divre III', 6, 2, 'APC Smart-UPS 3000VA RM', 'APC3000-PLB-01', '10.30.1.50', 'perlu_pemeliharaan', 90, '2026-08-26', '2026-11-24', 'Indikator Replace Battery menyala; menunggu penggantian modul baterai.'),
+(12, 'INV-D3-PC-003', 'PC Administrasi Stasiun Lubuklinggau', 7, 6, 'HP ProDesk 400 G7', 'HPPD400-LLG-03', '10.30.60.23', 'normal', 60, '2026-11-28', '2027-01-27', 'OS & patch antivirus korporat sudah terbarui versi terbaru.');
+
+-- ----------------------------------------------------------------------------
+-- Seed Jadwal Pemeliharaan Berkala (8 jadwal)
+-- ----------------------------------------------------------------------------
+INSERT INTO `maintenance_schedules` (`id`, `schedule_code`, `device_id`, `technician_id`, `maintenance_type`, `scheduled_date`, `completed_date`, `status`, `checklist_notes`, `result_condition`, `created_by`) VALUES
+(1, 'JDW-2026-001', 1, 2, 'preventif', '2026-12-15', NULL, 'terjadwal', 'Pembersihan filter debu rak, cek suhu CPU/RAM, verifikasi backup harian server.', NULL, 3),
+(2, 'JDW-2026-002', 2, 2, 'inspeksi', '2026-12-01', NULL, 'terlambat', 'Pemeriksaan kapasitas storage NAS dan verifikasi status SMART seluruh harddisk.', NULL, 3),
+(3, 'JDW-2026-003', 6, 2, 'korektif', '2026-12-06', NULL, 'berjalan', 'Pengecekan modul SFP fiber optik dan penggantian kabel patch cord port uplink.', NULL, 3),
+(4, 'JDW-2026-004', 8, 2, 'korektif', '2026-12-06', NULL, 'berjalan', 'Pembersihan kaca optik dan kalibrasi sensitivitas sensor barcode scanner boarding.', NULL, 3),
+(5, 'JDW-2026-005', 7, 2, 'preventif', '2026-12-08', NULL, 'terjadwal', 'Pembersihan thermal printhead, cek roller pengumpan kertas, dan uji cetak boarding pass.', NULL, 3),
+(6, 'JDW-2026-006', 11, 2, 'korektif', '2026-12-09', NULL, 'terjadwal', 'Penggantian baterai UPS 3000VA ruang server dan uji coba backup daya selama 15 menit.', NULL, 3),
+(7, 'JDW-2026-007', 5, 2, 'preventif', '2026-11-20', '2026-11-20 14:30:00', 'selesai', 'Pembersihan debu switch, cek log interface, dan backup konfigurasi Cisco Catalyst.', 'normal', 3),
+(8, 'JDW-2026-008', 12, 5, 'preventif', '2026-11-28', '2026-11-28 11:15:00', 'selesai', 'Pembaruan patch keamanan OS Windows, update definisi antivirus, dan pembersihan storage.', 'normal', 3);
